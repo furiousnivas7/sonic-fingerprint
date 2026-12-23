@@ -2,7 +2,7 @@
 
 > An audio identification engine built from the ground up with digital signal processing, landmark-based fingerprinting, and indexed hash matching — a simplified, transparent re-implementation of the approach described in *An Industrial-Strength Audio Search Algorithm* (Wang, ISMIR 2003).
 
-**Status: specification complete; Phase 01 (project foundation) committed; Phase 02 (audio loading) implemented, awaiting owner review.** The code so far: the package skeleton, configuration, data types, exceptions, logging, a `--version`/`--help` CLI, and `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors). Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
+**Status: specification complete; Phases 01 (project foundation) and 02 (audio loading) committed; Phase 03 (preprocessing) implemented, awaiting owner review.** The code so far: the package skeleton, configuration, data types, exceptions, logging, a `--version`/`--help` CLI, `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors), and `preprocess_audio` (mono, resampling to 11 025 Hz, peak normalisation). Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
 
 This is an independent educational and portfolio project. It is not affiliated with Shazam, Apple, or any commercial service.
 
@@ -99,9 +99,9 @@ A fuller list is in [`docs/05_FINGERPRINT_ALGORITHM.md`](docs/05_FINGERPRINT_ALG
 | Phase | Title | Status |
 |---|---|---|
 | 00 | Specification & freeze | Drafted; awaiting owner review |
-| 01 | Project foundation & architecture | Committed (not yet pushed) |
-| 02 | Audio ingestion & validation | Implemented and tested; awaiting owner review |
-| 03 | Audio preprocessing | Planned |
+| 01 | Project foundation & architecture | Committed and pushed (in `main`) |
+| 02 | Audio ingestion & validation | Committed and pushed (not yet in `main`) |
+| 03 | Audio preprocessing | Implemented and tested; awaiting owner review |
 | 04 | FFT & spectrogram | Planned |
 | 05 | Peak detection | Planned |
 | 06 | Fingerprint generation & hashing | Planned |

@@ -171,9 +171,18 @@ Requirements:
 
 - Output length is `ceil(len(x) · up / down)` — asserted in tests.
 - Duration is preserved within one output sample.
-- Content above the new Nyquist (target/2 = 5 512.5 Hz) is attenuated by the polyphase anti-alias filter. Test: an 8 kHz tone in 44.1 kHz audio is attenuated ≥ 60 dB in the output (`T-PRE-08`; threshold provisional until measured).
-- Upsampling (source < target, e.g. 8 kHz → 11 025 Hz) is allowed; no content is created above the source Nyquist.
-- The result is cast to `float32` explicitly if the SciPy version returns another dtype.
+- Content above the new Nyquist (target/2 = 5 512.5 Hz) is attenuated by the polyphase anti-alias filter. Test: an 8 kHz tone in 44.1 kHz audio, faded in and out over 10 ms (raised cosine), is attenuated ≥ 60 dB over the whole output (`T-PRE-08`). **Measured (Phase 03): 63.9 dB**, identical on scipy 1.18.1 and 1.11.1, and for 48 kHz input. The fade matters: a tone that starts at full level at t = 0 is not band-limited, and its first output sample alone brings the whole-signal figure to 53.7 dB. That is the onset, not aliasing; excluding the first sample gives 62.8 dB.
+- Upsampling (source < target, e.g. 8 kHz → 11 025 Hz) is allowed. Content well inside the source band creates no measurable images: a 1 kHz tone at 8 kHz leaves −72 dB of energy above 4 kHz (tested).
+- The result is cast to `float32` explicitly if the SciPy version returns another dtype. (Both tested SciPy versions return `float32` for `float32` input, so the cast is a guard only.) When the rates are equal, `resample` returns `x` itself.
+
+**Known limitation: the filter's transition band.** SciPy's default filter (Kaiser window, β = 5, half-length `10·max(up, down)` taps) does not cut off sharply at the new Nyquist. Measured on faded tones, 44.1 kHz → 11 025 Hz:
+
+| Input tone | 6 000 Hz | 6 500 Hz | 7 000 Hz | 7 500 Hz | 8 000 Hz | 10 000 Hz |
+|---|---|---|---|---|---|---|
+| Attenuation | 19.7 dB | 55.2 dB | 58.0 dB | 61.8 dB | 63.9 dB | 68.7 dB |
+| Folds to | 5 025 Hz | 4 525 Hz | 4 025 Hz | 3 525 Hz | 3 025 Hz | 1 025 Hz |
+
+Content between about 6.0 and 6.5 kHz folds into 4.5–5.0 kHz, the top of the peak band ([05](05_FINGERPRINT_ALGORITHM.md) §5.1), attenuated by only 20–55 dB. `peak_max_hz = 5 000` (P-10) keeps the transition band itself (5.0–5.5 kHz) out of the peak search, but not what folds below it. Upsampling has the mirror effect: for 8 kHz input, a 3.5 kHz tone leaves −30 dB of images above 4 kHz and a 3.9 kHz tone −6 dB. Both effects are deterministic and identical for references and queries, so they add a few spurious peaks rather than breaking matches. A sharper filter (an explicit `window=` argument) would need its own experiment and ADR; it is not a v0.1.0 change.
 
 ## 7. Amplitude normalisation
 
@@ -192,7 +201,7 @@ scale_factor = 1 / peak
 
 | Filter | Default | Status |
 |---|---|---|
-| High-pass (`highpass_hz`) | `None` (off) | Experimental (EXP-08). When set: zero-phase 4th-order Butterworth high-pass via `scipy.signal.sosfiltfilt`, applied **after** resampling and **before** normalisation. |
+| High-pass (`highpass_hz`) | `None` (off) | Experimental (EXP-08). When set: zero-phase 4th-order Butterworth high-pass via `scipy.signal.sosfiltfilt`, applied **after** resampling and **before** normalisation. SciPy computes it in `float64`; the result is cast back to `float32`. `sosfiltfilt` pads the signal at both ends and needs **more than 15 samples** (its default pad length for this design); shorter input raises `ValueError` ([07](07_API_AND_MODULE_CONTRACTS.md) §4.2). Input from `load_audio` is at least `min_duration_s` long and never this short. Measured: with a 100 Hz cut-off a 20 Hz tone loses 112 dB and a 1 kHz tone 0.0002 dB. |
 | DC removal | off | Not needed: the peak search excludes bins below `peak_min_hz` (50 Hz). |
 | Band-pass emulating a phone/speaker | **evaluation only** (`evaluation.augment`) | Used to *test* robustness; never part of the engine. |
 
@@ -209,9 +218,9 @@ Filtering "should be evaluated rather than applied blindly" (project blueprint):
 | `CorruptAudioError` | decode failure, NaN/Inf | `{name} could not be decoded: {reason}.` |
 | `AudioTooShortError` | duration < min | `{name} is {d:.2f} s long; at least {min:.1f} s is required.` |
 | `AudioTooLongError` | duration > max | `{name} is {d:.1f} s long; the maximum is {max:.0f} s.` |
-| `SilentAudioError` | peak < min amplitude | `{name} is silent (peak level below −80 dBFS).` |
+| `SilentAudioError` | peak < min amplitude | `{name} is silent (peak level below {threshold} dBFS).` |
 
-All inherit `AudioError` → `SonicFingerprintError`. `{name}` is the file **name**, not the full path. Exceptions keep the original library exception as `__cause__`. Stage B has no file name; it uses `AudioMetadata.source_name`.
+All inherit `AudioError` → `SonicFingerprintError`. `{name}` is the file **name**, not the full path. Exceptions keep the original library exception as `__cause__`. Stage B has no file name; it uses `AudioMetadata.source_name`. `{threshold}` is `20·log10(min_peak_amplitude)` rounded to whole dB and written with a Unicode minus sign, so the default `1e-4` gives `−80` and `1e-3` gives `−60`. The figure follows the configuration, so the message stays true if the threshold changes.
 
 ## 10. Configuration
 

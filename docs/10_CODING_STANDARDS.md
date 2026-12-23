@@ -38,7 +38,7 @@ These rules are requirements, not suggestions. A review that finds a violation s
 - Ruff rule selection (`pyproject.toml`): `E, F, W, I, N, UP, B, C4, SIM, RUF, NPY, PTH, T20, PLR2004, D`.
   - `T20` flags `print`; `PLR2004` flags magic values in comparisons; `D` enforces docstrings with `convention = "google"`.
   - Per-file ignores: `tests/**` ignore `D` and `PLR2004`; `src/sonic_fingerprint/main.py` ignores `T20`; `experiments/**` ignores `T20` (demo and experiment scripts report to stdout; they are not part of the package, and T-ARCH-04 still forbids `print` in `src/`).
-  - Third-party packages without type information (currently `soundfile`) get a `[[tool.mypy.overrides]]` entry with `ignore_missing_imports = true`; code that uses them annotates the returned values explicitly so `Any` does not spread.
+  - Third-party packages without type information (currently `soundfile` and `scipy`) get a `[[tool.mypy.overrides]]` entry with `ignore_missing_imports = true`; code that uses them annotates the returned values explicitly so `Any` does not spread.
 - Naming: `snake_case` functions/variables, `PascalCase` classes, `UPPER_SNAKE_CASE` module constants, leading underscore for private names. Names carry units where ambiguity exists: `duration_s`, `sample_rate`, `freq_hz`, `hop_length` (samples), `offset_frames`.
 - Imports: standard library, third party, first party (ruff `I` sorts them). Absolute imports within the package.
 - Function length: if a function needs scrolling, split it — unless the spec's algorithm is one linear procedure (then keep it together and comment the steps with the spec section).

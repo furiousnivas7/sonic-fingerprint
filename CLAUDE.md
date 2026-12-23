@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phase 01 (foundation) is committed on `phase-01-foundation` (not pushed). Phase 02 (`load_audio`) is implemented and tested on `phase-02-audio-ingestion`, awaiting owner review.** Phases 03–13 do not exist yet. Do not start Phase 03 until the owner has approved Phase 02 and your Phase 03 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phase 01 (foundation) is merged into `main`. Phase 02 (`load_audio`) is committed and pushed on `phase-01-foundation`, not yet merged. Phase 03 (`preprocess_audio`) is implemented and tested on `phase-03-audio-preprocessing`, awaiting owner review.** Phases 04–13 do not exist yet. Do not start Phase 04 until the owner has approved Phase 03 and your Phase 04 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
