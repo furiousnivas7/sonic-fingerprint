@@ -27,6 +27,46 @@ def test_tone_energy_is_at_the_requested_frequency(tone) -> None:  # type: ignor
     assert abs(peak_hz - 1000.0) <= sample_rate / len(x)
 
 
+def test_tone_fade_tapers_both_ends_and_leaves_the_middle(tone) -> None:  # type: ignore[no-untyped-def]
+    """``fade_s`` ramps the ends from 0 with a raised cosine; samples between are untouched."""
+    plain = tone(1000.0, 1.0)
+    faded = tone(1000.0, 1.0, fade_s=0.1)
+    n_fade = round(0.1 * 11025)
+    assert faded.dtype == np.float32
+    assert faded.shape == plain.shape
+    assert faded[0] == 0.0
+    assert abs(float(faded[-1])) < abs(float(plain[-1])) * 1e-4
+    np.testing.assert_array_equal(faded[n_fade:-n_fade], plain[n_fade:-n_fade])
+    assert np.all(np.abs(faded) <= np.abs(plain))
+
+
+def test_tone_rejects_a_fade_longer_than_half_the_tone(tone) -> None:  # type: ignore[no-untyped-def]
+    """Fade-in and fade-out may not overlap."""
+    with pytest.raises(ValueError, match="fade_s"):
+        tone(1000.0, 1.0, fade_s=0.6)
+
+
+def test_audio_data_wraps_mono_and_stereo_like_the_loader(tone, audio_data) -> None:  # type: ignore[no-untyped-def]
+    """Mono becomes ``(n, 1)``; metadata matches the array; the array is a read-only copy."""
+    mono = tone(1000.0, 0.5, sample_rate=8000)
+    data = audio_data(mono, 8000, source_name="m.wav")
+    assert data.samples.shape == (4000, 1)
+    assert data.samples.dtype == np.float32
+    assert not data.samples.flags.writeable
+    assert not np.shares_memory(data.samples, mono)
+    meta = data.metadata
+    assert (meta.sample_rate, meta.n_channels, meta.n_samples) == (8000, 1, 4000)
+    assert meta.duration_s == 0.5
+    assert meta.source_name == "m.wav"
+    assert len(meta.content_sha256) == 64
+
+    stereo = audio_data(np.stack([mono, mono], axis=1), 8000, writeable=True)
+    assert stereo.samples.shape == (4000, 2)
+    assert stereo.metadata.n_channels == 2
+    assert stereo.metadata.source_name == "<memory>"
+    assert stereo.samples.flags.writeable
+
+
 def test_write_wav_round_trips_through_soundfile(tone, write_wav, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     """A written WAV reads back with the same rate, shape, and (to PCM_16 precision) samples."""
     x = tone(440.0, 0.25, sample_rate=8000)
