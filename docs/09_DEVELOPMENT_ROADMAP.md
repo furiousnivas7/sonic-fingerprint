@@ -89,9 +89,9 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | Phase | Title | Planned | Implemented | Tested & verified | Committed & pushed | Released |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | 00 | Specification & freeze | ✅ | ✅ (drafted) | ⬜ (owner review) | ⬜ | ⬜ |
-| 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ⬜ (committed `dd1fabc`, not pushed) | ⬜ |
-| 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
-| 03 | Audio preprocessing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ✅ (`dd1fabc`; merged to `main`, PR #2) | ⬜ |
+| 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (owner approved) | ✅ (`2f9ade2`…`14d0e88` on `origin/phase-01-foundation`; not yet in `main`) | ⬜ |
+| 03 | Audio preprocessing | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
 | 04 | FFT & spectrogram | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 05 | Frequency peak detection | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 06 | Fingerprint generation & hashing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -106,6 +106,8 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 **Evidence.** *Phase 01:* 205 tests pass on Python 3.12.16 with the latest dependencies and on Python 3.11.13 with every dependency at its lowest allowed version; `ruff check`, `ruff format --check`, and `mypy --strict src` are clean; coverage 95 % (uncovered: the empty skeletons of later phases, the `__main__` guard, and the "package not installed" version fallback). Required tests T-ARCH-01…04 and T-CFG-01…06 pass, and mutation checks confirmed the architecture and parameter-pinning tests fail when the rules are broken. Committed locally as `dd1fabc` by the owner; not pushed ([03](03_TECHNICAL_SPECIFICATION.md) §3.1–§3.2 for versions).
 
 *Phase 02:* 251 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1 (libsndfile 1.2.0), with no skips: MP3 and OGG were available in both. `ruff`, `ruff format --check`, `mypy --strict src` clean; `audio/loader.py` coverage 100 %. Required tests T-AUD-01…22 pass, plus tests for WAVEX/RF64, unreadable files, read errors, the MP3 upgrade hint, non-seekable streams, and the header/decoded mismatch warning. Six mutation checks (drop the existence pre-check, decode before the duration check, drop the WAV aliases, leave samples writeable, skip the finite check, leak the full path into messages) were each caught. `experiments/demo_loader_errors.py` prints every error message; its output matches the [04](04_AUDIO_PROCESSING_SPEC.md) §9 templates. One test-construction error was found and fixed during the phase: T-AUD-04 first wrote *float* data, and libsndfile's WAV and FLAC encoders quantise floats differently, so the test now writes integer PCM.
+
+*Phase 03:* 311 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0 and scipy 1.11.1, with no skips. `ruff`, `ruff format --check`, `mypy --strict src` clean; `audio/preprocessing.py` coverage 100 %. Required tests T-PRE-01…16 pass, plus tests for the full [04](04_AUDIO_PROCESSING_SPEC.md) §6 rate table, in-band upsampling, the configurable silence message, high-pass order and dtype, the high-pass short-input precondition, read-only output, and determinism. Measured (04 §6): an 8 kHz tone at 44.1 kHz is attenuated 63.9 dB, identical on both SciPy versions; the filter's transition band is recorded there as a known limitation. Ten mutation checks: nine were caught (no float32 cast after the high-pass, `<=` in the silence check, a view from `to_mono`, writeable output, up/down swapped, no equal-rate shortcut, an ASCII minus in the message, the file name not passed on, the high-pass moved after normalisation). One survived as expected: removing the cast after `resample_poly` changes nothing, because both SciPy versions already return `float32`; the cast stays as the guard 04 §6 asks for. A wheel built from the tree contains `py.typed`.
 
 ## 4. Dependencies and ordering notes
 
