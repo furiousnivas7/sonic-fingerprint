@@ -254,7 +254,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-PRE-05 | Equal rates: identity (no resampling) | 03 |
 | T-PRE-06 | 1 kHz tone remains at 1 kHz ± 1 bin after resampling | 03 |
 | T-PRE-07 | Upsampling 8 000 → 11 025: correct length | 03 |
-| T-PRE-08 | 8 kHz tone at 44.1 kHz attenuated ≥ 60 dB after resampling (provisional bound) | 03 |
+| T-PRE-08 | 8 kHz tone at 44.1 kHz, faded in and out over 10 ms, attenuated ≥ 60 dB over the whole resampled output (measured 63.9 dB, [04](04_AUDIO_PROCESSING_SPEC.md) §6) | 03 |
 | T-PRE-09 | Normalised peak is 1.0 ± 1e-6; `scale_factor` correct | 03 |
 | T-PRE-10 | Gain-scaled inputs give identical `PreparedAudio` (1e-6) | 03 |
 | T-PRE-11 | All-zero input → `SilentAudioError` | 03 |

@@ -221,14 +221,18 @@ def load_audio(source: str | os.PathLike[str] | BinaryIO, config: AudioConfig) -
 ```python
 def preprocess_audio(audio: AudioData, config: FingerprintConfig, audio_config: AudioConfig) -> PreparedAudio:
     """mono -> resample -> [high-pass] -> peak-normalise.   04 §5–§8.
-    Pre: audio satisfies AudioData invariants.
+    Pre: audio satisfies AudioData invariants; if config.highpass_hz is set, the resampled
+         signal has more than 15 samples (sosfiltfilt pad length, 04 §8).
     Post: PreparedAudio invariants; `audio` is not modified; no NaN/Inf.
-    Raises: SilentAudioError."""
+    Raises: SilentAudioError (message names audio.metadata.source_name);
+            ValueError if the high-pass precondition is violated."""
 
-def to_mono(samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]: ...        # (n,ch) -> (n,)
+def to_mono(samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]: ...        # (n,ch) -> (n,), new array
 def resample(x: npt.NDArray[np.float32], source_rate: int, target_rate: int) -> npt.NDArray[np.float32]: ...
-def peak_normalize(x: npt.NDArray[np.float32], min_peak: float) -> tuple[npt.NDArray[np.float32], float]: ...
-    # returns (normalised, scale_factor); raises SilentAudioError
+    # returns x itself when source_rate == target_rate
+def peak_normalize(x: npt.NDArray[np.float32], min_peak: float, *,
+                   source_name: str = "<memory>") -> tuple[npt.NDArray[np.float32], float]: ...
+    # returns (normalised, scale_factor); raises SilentAudioError naming source_name
 ```
 
 ### 4.3 `signal_processing/stft.py`
