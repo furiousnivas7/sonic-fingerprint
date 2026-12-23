@@ -1,0 +1,396 @@
+# 09 — Development Roadmap
+
+| | |
+|---|---|
+| **Document ID** | SF-09 |
+| **Version** | 0.1.0-draft |
+| **Status** | Draft — pending Specification Freeze |
+| **Last updated** | 2026-12-23 |
+| **Depends on** | all other documents |
+| **Defines** | The 13 implementation phases, the Specification Freeze gate, status tracking, traceability |
+
+---
+
+## 1. How work proceeds
+
+### 1.1 The five-step loop (every phase)
+
+| Step | Who | What |
+|---|---|---|
+| 1. **Understand** | owner + implementer | Re-read the phase below and the specs it cites. Raise questions. |
+| 2. **Plan** | implementer | Inspect the repo; post a short plan: files to create/change, tests to write, specs relied on, risks. **Wait for owner approval before coding.** |
+| 3. **Implement** | implementer | Small, reviewable changes on a branch `phase-NN-<slug>`. Tests first or alongside. |
+| 4. **Verify** | implementer, then owner | Run the required tests and the full local gate ([03](03_TECHNICAL_SPECIFICATION.md) §6.2). Show real output. Demonstrate each acceptance criterion. |
+| 5. **Commit and push** | owner approves | Only verified changes; reviewed diff; meaningful message. Never commit or push without approval. |
+
+### 1.2 The five statuses
+
+Each phase carries a status that is only advanced by evidence:
+
+| Status | Meaning | Evidence required |
+|---|---|---|
+| **Planned** | Specified, not started | — |
+| **Implemented** | Code written | Diff exists |
+| **Tested and verified** | Required tests pass; acceptance criteria demonstrated | Pasted test/CLI output; lint and mypy clean |
+| **Committed and pushed** | In git history on GitHub | Commit hash |
+| **Released/deployed** | Part of a tagged release | Tag / release link |
+
+A phase is **not complete because the implementer says so**. "Done" means *Tested and verified* at least, and the owner has seen the evidence.
+
+### 1.3 Global definition of done (applies to every phase, in addition to its own)
+
+1. All tests required by the phase pass; no previously passing test regressed.
+2. `ruff check .`, `ruff format --check .`, and `mypy src` are clean.
+3. New code follows [10](10_CODING_STANDARDS.md); no unexplained constants; every parameter lives in config.
+4. Any divergence from a specification is **documented**: the spec is updated, or an ADR/change-log entry is added to [11](11_ARCHITECTURE_DECISIONS.md), in the same change. Silent divergence is a defect.
+5. The status board (§3) is updated with evidence.
+6. Documentation touched by the phase (README usage, docstrings) is current.
+7. The owner has reviewed the diff.
+
+## 2. Phase 0 — Specification Freeze
+
+The freeze is the gate between *specification* (this pack) and *implementation*.
+
+### 2.1 Checklist
+
+| # | Condition | Where it is satisfied | Status |
+|---|---|---|---|
+| F-1 | No unresolved contradictions in module interfaces | [07](07_API_AND_MODULE_CONTRACTS.md); cross-document review log (§2.2) | Reviewed; awaiting owner |
+| F-2 | Algorithm sufficiently specified (parameters justified, pseudocode, formulas) | [05](05_FINGERPRINT_ALGORITHM.md) | Reviewed; awaiting owner |
+| F-3 | Database schema agreed | [06](06_DATABASE_DESIGN.md) | Awaiting owner |
+| F-4 | Testing strategy documented, IDs assigned | [08](08_TESTING_AND_EVALUATION.md) | Awaiting owner |
+| F-5 | Every phase has measurable acceptance criteria | §5 | Awaiting owner |
+| F-6 | Unresolved experiments and open decisions explicitly listed | [05](05_FINGERPRINT_ALGORITHM.md) §13; [11](11_ARCHITECTURE_DECISIONS.md) §4 | Done |
+| F-7 | Environment hazards recorded | [03](03_TECHNICAL_SPECIFICATION.md) §6.4 | Done; **needs owner action** (§2.3 item 2) |
+| F-8 | Owner approval recorded | — | **Pending** |
+
+A freeze does **not** fix every parameter permanently. Parameters in [05](05_FINGERPRINT_ALGORITHM.md) §12 are *candidates* that experiments may change through documented decisions. What freezes is the **structure**: module boundaries, data types, algorithm shape, schema, and test strategy. After the freeze, changing those requires the contract-change process ([07](07_API_AND_MODULE_CONTRACTS.md) §12).
+
+### 2.2 Cross-document review log
+
+| Date | Reviewer | Scope | Result |
+|---|---|---|---|
+| 2026-12-23 | documentation author (Claude Sonnet) | Automated pass: parameter values identical across docs; every FR mapped to a phase and tests; every cited test ID, ADR, EXP, OD, section, and file link exists | See [11](11_ARCHITECTURE_DECISIONS.md) §5 for findings and fixes |
+| *(pending)* | owner | Read-through of 01, 05, 06, 07, 09 | — |
+
+### 2.3 Decisions requested from the owner before the freeze
+
+1. **Deviations from the blueprint** (all explained in [11](11_ARCHITECTURE_DECISIONS.md)): schema column names and extra columns (ADR-008); functions for stateless stages with classes only where state exists (ADR-012); the numbered spec docs are the architecture/algorithm/database documentation instead of duplicate `docs/architecture.md` etc. (ADR-019); extra modules (`config`, `errors`, `models`, `engine`, `visualization`). *Approve or amend.*
+2. **Environment (action required).** The disk was ~100 % full and the repo is in an iCloud-synced folder; files were evicted during this work ([03](03_TECHNICAL_SPECIFICATION.md) §6.4). Before Phase 01: free ≥ 5 GB, and either move the repo out of iCloud or accept that venv, data, and the database live outside it.
+3. **MP3 policy:** decode with SoundFile/libsndfile only (verified: MP3 supported in the design-time environment); no FFmpeg dependency (ADR-016). *Confirm.*
+4. **Candidate thresholds** (`min_votes = 20`, etc.) are derived from synthetic audio and will be recalibrated on real data in Phase 10. *Confirm that this is acceptable as a starting point.*
+5. **Level 2 acceptance numbers** ([01](01_PROJECT_REQUIREMENTS.md) §8: 95 % / 80 % / FAR ≤ 1 % …). *Confirm or adjust once, now.*
+6. **Evaluation data sources** (OD-07) may be decided later, but must be decided before Phase 10.
+
+## 3. Status board
+
+Update with evidence (test output summary, commit hash, tag). Initial state:
+
+| Phase | Title | Planned | Implemented | Tested & verified | Committed & pushed | Released |
+|---|---|:-:|:-:|:-:|:-:|:-:|
+| 00 | Specification & freeze | ✅ | ✅ (drafted) | ⬜ (owner review) | ⬜ | ⬜ |
+| 01 | Project foundation & architecture | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 02 | Audio ingestion & validation | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 03 | Audio preprocessing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 04 | FFT & spectrogram | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 05 | Frequency peak detection | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 06 | Fingerprint generation & hashing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 07 | Fingerprint database & indexing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 08 | Song matching engine (+ CLI) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 09 | Confidence scoring & robustness | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 10 | Evaluation & benchmarking | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 11 | Application interface | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 12 | Testing, optimisation & reliability | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 13 | Documentation, release & publication | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+## 4. Dependencies and ordering notes
+
+```
+01 ─► 02 ─► 03 ─► 04 ─► 05 ─► 06 ─► 07 ─► 08 ─► 09 ─► 10 ─► 11 ─► 12 ─► 13
+                                  └────────────────────▲
+                                  (06 provides Fingerprint to 07, 08)
+```
+
+- **Config, errors, and models are built in Phase 01** because every later module imports them.
+- **Parameters introduced in phases 04–06 use candidate defaults** and a small synthetic smoke check; their *validation* happens in Phase 10 (EXP-01…EXP-08). A parameter change after Phase 10 means rebuilding any library (re-register).
+- **Phase 09 needs real data to *calibrate* thresholds, but real data arrives in Phase 10.** Phase 09 therefore implements and tests the decision logic and robustness tooling on synthetic audio and keeps candidate thresholds; Phase 10 calibrates and freezes them (EXP-07).
+- **The CLI is built in Phase 08** (not 11) so recognition can be demonstrated and tested before the dashboard exists.
+- Phase 11's database migration (schema v2) exercises the migration mechanism built in Phase 07.
+
+## 5. Phases
+
+Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.3. Test IDs refer to [08](08_TESTING_AND_EVALUATION.md) §9.
+
+---
+
+### Phase 01 — Project foundation & architecture
+
+**Objective.** A working, tested, empty-but-correct package skeleton and tooling, plus the shared leaf modules.
+**Dependencies.** Specification freeze (§2); environment prerequisites ([03](03_TECHNICAL_SPECIFICATION.md) §6.4).
+
+**Tasks**
+1. Pre-flight: `df -h .` (stop if < 3 GB free); `git status`; `git remote -v`; confirm `python3.12` (not the default 3.10); create the venv at `~/.venvs/sonic-fingerprint`; confirm the repo location is not evicting files.
+2. `pyproject.toml`, `requirements.txt`, `.gitignore` (ignore `.venv*`, `__pycache__`, `*.sqlite3`, `data/*` except `data/manifests/`, `.DS_Store`, coverage artefacts).
+3. Package skeleton exactly as [03](03_TECHNICAL_SPECIFICATION.md) §4 (empty modules with docstrings).
+4. Implement `errors.py` (full hierarchy, [07](07_API_AND_MODULE_CONTRACTS.md) §2), `config.py` (all config classes with validation, `config_id`, TOML/env loading), `models.py` (all dataclasses and Protocols, [07](07_API_AND_MODULE_CONTRACTS.md) §3, §5), `logging_utils.py`.
+5. Minimal `main.py`/`__main__.py`: `--version`, `--help`.
+6. Tooling: ruff and mypy configured; pytest markers; `tests/conftest.py` with `tone`, `write_wav` helpers.
+7. Verify dependencies for real: install `.[dev,ui]`; record the resolved versions of numpy, scipy, soundfile, matplotlib, streamlit in [03](03_TECHNICAL_SPECIFICATION.md) §3.2; install the **lowest** allowed versions in a throw-away env and run the tests (OD-08); adjust bounds if needed.
+
+**Deliverables.** Installable package; passing tests; recorded versions.
+**Required tests.** T-ARCH-01…04, T-CFG-01…06, import smoke test.
+**Acceptance criteria.**
+- `pip install -e ".[dev,ui]"` succeeds in the venv.
+- `python -c "import sonic_fingerprint; print(sonic_fingerprint.__version__)"` works; `sonic-fingerprint --version` works.
+- All required tests pass; `ruff check`, `ruff format --check`, `mypy src` clean.
+- Lowest-version install check done and bounds updated if necessary.
+- Repository has a meaningful commit (pushed after approval; remote confirmed).
+**Definition of done.** §1.3 + the above.
+
+---
+
+### Phase 02 — Audio ingestion & validation
+
+**Objective.** Load audio reliably and reject bad input with clear errors (FR-01, FR-02, FR-03).
+**Dependencies.** 01. **Specs.** [04](04_AUDIO_PROCESSING_SPEC.md) §2–§4, §9.
+
+**Tasks.** Implement `load_audio` per the algorithm in [04](04_AUDIO_PROCESSING_SPEC.md) §3.3 (path and `BinaryIO`; content sniffing; SHA-256; header-based duration checks; read-only float32 `(n, ch)`); error classification by stage; message templates; test fixtures that write WAV/FLAC/OGG/MP3 (MP3 via ffmpeg only if present, else skip); characterisation test for truncated files.
+**Deliverables.** `audio/loader.py`, tests.
+**Required tests.** T-AUD-01…22.
+**Acceptance criteria.**
+- WAV, FLAC, OGG (and MP3 when the decoder supports it) load; duration and sample rate are exact.
+- Every invalid-input case in [04](04_AUDIO_PROCESSING_SPEC.md) §4 raises its specific exception with the specified message; no raw `LibsndfileError` escapes.
+- Mono and stereo are covered; the source file is unchanged.
+**Definition of done.** §1.3 + a short demo script showing each error message.
+
+---
+
+### Phase 03 — Audio preprocessing
+
+**Objective.** Canonical mono, fixed-rate, normalised audio (FR-04).
+**Dependencies.** 02. **Specs.** [04](04_AUDIO_PROCESSING_SPEC.md) §5–§8, §10–§12.
+
+**Tasks.** `to_mono`, `resample` (gcd-based `resample_poly`), `peak_normalize`, optional high-pass, `preprocess_audio`; produce `PreparedAudio`; free large intermediates.
+**Deliverables.** `audio/preprocessing.py`, tests.
+**Required tests.** T-PRE-01…16.
+**Acceptance criteria.**
+- Stereo → mono; 44.1 k and 48 k → 11 025 Hz with the specified lengths; tones keep their frequency; out-of-band tone attenuated ≥ 60 dB.
+- Output peak = 1.0; no NaN/Inf; silent input rejected; input arrays unchanged; gain-invariant.
+**Definition of done.** §1.3.
+
+---
+
+### Phase 04 — FFT & spectrogram generation
+
+**Objective.** Correct time–frequency representation (FR-05).
+**Dependencies.** 03. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §3.
+
+**Tasks.** Block-wise `compute_stft_magnitude` (NumPy `rfft`, periodic Hann); `magnitude_to_db` (re max); `compute_spectrogram` with axes; `visualization.plots.plot_waveform` and `plot_spectrogram` (lazy matplotlib); a documented figure for a test signal; validate against the SciPy oracle and a naive DFT.
+**Deliverables.** `signal_processing/stft.py`, `visualization/plots.py` (first two functions), tests, one saved example figure (not committed if large).
+**Required tests.** T-STFT-01…13, T-VIS-01…02.
+**Acceptance criteria.**
+- Frame count, shapes, and axes match [05](05_FINGERPRINT_ALGORITHM.md) §3; sine/two-tone/impulse signals give the expected spectra; matches SciPy and naive DFT; block-size independent (bit-exact); gain-invariant dB.
+- A spectrogram of a synthetic signal is visualised and inspected by the owner.
+**Definition of done.** §1.3.
+
+---
+
+### Phase 05 — Frequency peak detection
+
+**Objective.** A controllable sparse constellation (FR-06).
+**Dependencies.** 04. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §5.
+
+**Tasks.** `detect_peaks` (crop band → max filter → floor → sort → per-second cap); `PeakSet` with `to_records`; `plot_peaks`; log/report peak density and cap-binding frequency on synthetic audio.
+**Deliverables.** `signal_processing/peaks.py`, tests.
+**Required tests.** T-PK-01…13, T-VIS-03.
+**Acceptance criteria.**
+- Tones/two tones/neighbourhood/floor/band/cap behave as specified; output sorted, unique, in range; deterministic; gain-invariant.
+- Density is controllable: changing neighbourhood, floor, or cap changes peaks/s in the expected direction (demonstrated with numbers on a synthetic signal).
+- Peaks plotted over a spectrogram and reviewed by the owner.
+**Definition of done.** §1.3.
+
+---
+
+### Phase 06 — Fingerprint generation & hashing
+
+**Objective.** Compact, deterministic fingerprints (FR-07, FR-08). *Most important algorithmic phase.*
+**Dependencies.** 05. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §6–§8.
+
+**Tasks.** `pack_hash`/`unpack_hash`/`pack_hashes`; `generate_landmarks` (targets = earliest `fan_out` in zone; canonical sort; de-dup); `Fingerprint` with `to_bytes`/`from_bytes`; `FingerprintGenerator.generate/analyze`; `evaluation/synthetic.make_song`; `posting_stats` helper (pure function on arrays) and a hash-statistics report on a synthetic corpus; `plot_landmarks`.
+**Deliverables.** `fingerprint/hashing.py`, `fingerprint/generator.py`, `evaluation/synthetic.py`, tests.
+**Required tests.** T-FP-01…17, T-VIS-04.
+**Acceptance criteria.**
+- Identical audio → identical fingerprints (repeatable); serialisation round trip bit-exact.
+- Hash layout, range checks, quantisation, and the worked example match [05](05_FINGERPRINT_ALGORITHM.md) §7; hashes < 2³¹.
+- Gain invariance and hop-shift equivariance hold at the specified levels; different songs share < 1 % of hashes.
+- Collision-style statistics (posting-list lengths, multi-song share) are **measured and reported** on a synthetic corpus.
+- Fingerprints generate on several different synthetic songs.
+**Definition of done.** §1.3 + printed statistics reviewed by the owner.
+
+---
+
+### Phase 07 — Fingerprint database & indexing
+
+**Objective.** Persistent, indexed, atomic storage (FR-09, FR-10, FR-11, FR-22).
+**Dependencies.** 06. **Specs.** [06](06_DATABASE_DESIGN.md).
+
+**Tasks.** Migration runner and `001_initial.sql`; `FingerprintRepository` (open, config guard, `add_song` transaction, `remove_song`, `lookup`, `lookup_linear`, `get_*`, `list_songs`, `find_by_sha256`, `stats`, `verify_integrity`); duplicate policy; chunking; `LinearScanIndex`.
+**Deliverables.** `database/*`, migrations, tests.
+**Required tests.** T-DB-01…14, 16…20.
+**Acceptance criteria.**
+- Songs register; fingerprints persist across restarts; duplicates handled per policy; remove cascades.
+- A failure during registration leaves no partial data (T-DB-08).
+- Lookup uses the covering index (T-DB-12) and equals brute force; indexed equals linear.
+- Config/schema guards work; integrity check detects a deliberately broken count.
+**Definition of done.** §1.3.
+
+---
+
+### Phase 08 — Song matching engine (+ CLI)
+
+**Objective.** Identify an unknown clip (FR-12, FR-13, FR-18).
+**Dependencies.** 06, 07. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §9–§10, [07](07_API_AND_MODULE_CONTRACTS.md) §8–§10.
+
+**Tasks.** `InMemoryIndex`; `SongMatcher` (lookup, pairing, windowed vote, rank, diagnostics, first implementation of the status rule in [05](05_FINGERPRINT_ALGORITHM.md) §10); `Recognizer` facade with per-stage timing; CLI commands `register`, `identify`, `list`, `remove`, `stats`, `verify` with exit codes; end-to-end tests on a synthetic corpus.
+**Deliverables.** `matching/matcher.py`, `engine.py`, `main.py`, tests.
+**Required tests.** T-MT-01…06, 08, 12…16; T-E2E-01, 02, 04, 05.
+**Acceptance criteria.**
+- A known synthetic song is identified from an exact clip and from excerpts starting at arbitrary samples; offset within ±1 frame.
+- Library persists; a fresh process identifies correctly.
+- Results are identical for the in-memory index and the repository.
+- Diagnostics (votes, runner-up, ratio, offset, timings) are returned.
+- The owner can run `register` and `identify` from the CLI on synthetic WAVs.
+**Definition of done.** §1.3 + CLI demo.
+
+---
+
+### Phase 09 — Confidence scoring & robustness
+
+**Objective.** Distinguish strong, weak, and no match; reject unknown audio; measure robustness (FR-14, FR-15).
+**Dependencies.** 08. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §10–§11; [08](08_TESTING_AND_EVALUATION.md) §7.
+
+**Tasks.** Harden the decision rule and confidence formula; tests at every boundary; `evaluation/augment.py` (noise, gain, crop, band-pass; ffmpeg re-encode if available); robustness suite on a synthetic corpus (noise levels, gain, short clips, band-limit); unknown-clip rejection tests; review diagnostics for usefulness; record candidate-threshold behaviour on synthetic data (do **not** present as calibrated).
+**Deliverables.** `evaluation/augment.py`, decision-logic tests, robustness report on synthetic data.
+**Required tests.** T-MT-07, 09, 10, 11; T-EV-03…06, 10; T-E2E-03, 06.
+**Acceptance criteria.**
+- Strong, weak, and no-match are distinguishable and boundary-tested; `best is None` for `NO_MATCH`.
+- Unknown synthetic clips are rejected at the candidate thresholds; the near-duplicate case yields `ambiguous_candidates`.
+- Robustness measured across controlled conditions (noise, gain, length, band-limit) with results written to a file; the report states they are **synthetic**.
+- `confidence_score` is documented everywhere as uncalibrated.
+**Definition of done.** §1.3.
+
+---
+
+### Phase 10 — Evaluation & benchmarking
+
+**Objective.** Measure whether it actually works, on licensed real audio, reproducibly (FR-16, FR-17).
+**Dependencies.** 09. **Specs.** [08](08_TESTING_AND_EVALUATION.md) §4–§8; [05](05_FINGERPRINT_ALGORITHM.md) §13.
+
+**Tasks.**
+1. **Resolve OD-07** with the owner: choose sources; verify and record every track's licence; build `data/manifests/tracks.csv`; download audio outside iCloud; verify checksums.
+2. Implement `evaluation/dataset.py` (manifest validation, seeded split, query generation), `metrics.py` (outcomes, Wilson intervals, top-k, posting statistics), `benchmark.py`, the `evaluation run` command, and result-file writing.
+3. Run EXP-01…EXP-08 on the **dev** pool (OAT + one joint confirmation); close each with a result file and an ADR entry; calibrate thresholds (EXP-07); freeze parameters.
+4. Rebuild libraries with frozen parameters; run EV-01…EV-08 on **dev**, then **test exactly once**.
+5. Benchmark indexed vs linear lookup and latency (EXP-09 / EV-08); fill measured values into the size/latency estimates.
+6. Draft `docs/limitations.md` and `docs/evaluation-results.md` from result files.
+
+**Deliverables.** Manifest, evaluation package, `experiments/results/*.json`, ADR updates, draft results and limitations docs.
+**Required tests.** T-EV-01, 02, 07, 08, 09, 11, 12, 13 (+ all earlier tests still pass).
+**Acceptance criteria.**
+- Dataset documented with sources and licences; results reproduce from a documented command (same numbers on re-run).
+- Metrics computed per [08](08_TESTING_AND_EVALUATION.md) §4 with confidence intervals; hand-checked on a small example.
+- Indexed and linear scan return identical hits; the speed-up at each library size is reported.
+- Provisional acceptance criteria AC-03…AC-07 each marked pass/fail **with the measured value**; failures documented, not hidden.
+- Performance limitations documented.
+**Definition of done.** §1.3 + owner review of the results.
+
+---
+
+### Phase 11 — Application interface
+
+**Objective.** A usable dashboard on top of the unchanged engine (FR-19, FR-20, FR-21).
+**Dependencies.** 09 (10 preferred, for real demo data). **Specs.** [02](02_SYSTEM_ARCHITECTURE.md) §5; [07](07_API_AND_MODULE_CONTRACTS.md) §9, §11.
+
+**Tasks.** Decide OD-01 (microphone capture). Migration `002_recognition_log.sql`; `append_recognition_log`, `recognition_history`; `app/streamlit_app.py` with four sections (Identify Song, Song Library, Fingerprint Explorer, System Analytics); upload size cap; `st.error` mapping; per-session `Recognizer`; remaining plot functions; `AppTest` tests; screenshots for the README.
+**Deliverables.** `app/streamlit_app.py`, migration, tests, screenshots.
+**Required tests.** T-DB-15; T-UI-01…05; T-VIS-01…04 still pass.
+**Acceptance criteria.**
+- Upload works; recognition results and diagnostics display correctly; `NO_MATCH` shows "not recognised", not a song name.
+- Library management (register, list, remove) works and the database stays consistent.
+- Explorer shows waveform, spectrogram, peaks, and landmarks.
+- Analytics shows song and fingerprint counts, recognition history, and latency.
+- Errors are handled in the UI; no change to `sonic_fingerprint` was needed for UI reasons (else justify).
+**Definition of done.** §1.3 + live demonstration.
+
+---
+
+### Phase 12 — Testing, optimisation & reliability
+
+**Objective.** Raise quality, performance, and robustness of the engineering (NFR-02, 03, 07, 08).
+**Dependencies.** 11. **Specs.** [10](10_CODING_STANDARDS.md) §8; [06](06_DATABASE_DESIGN.md) §9–§10.
+
+**Tasks.** Coverage review against NFR-07 thresholds and close gaps (error paths first); T-PERF-01 memory test; **profile before optimising** (cProfile / `time` per stage) and optimise only measured bottlenecks (NumPy vectorisation of landmark generation, batch inserts, avoiding recomputation); measure cross-platform fingerprint agreement if a Linux environment is available (OD-06); decide OD-03/OD-04 with data; GitHub Actions CI (Ubuntu + macOS × 3.11/3.12/3.13); data-integrity review (transactions, config guard, migrations); dependency audit.
+**Deliverables.** CI workflow, coverage report, profiling notes, optimisations with before/after numbers.
+**Required tests.** T-PERF-01; the full suite on all CI targets.
+**Acceptance criteria.**
+- Critical and integration tests pass in CI on all targets.
+- Coverage meets NFR-07.
+- Performance measured against NFR-02 with before/after for each optimisation; no optimisation without a profile.
+- No known critical data-integrity problem remains (list reviewed).
+**Definition of done.** §1.3 + CI green.
+
+---
+
+### Phase 13 — Documentation, release & publication
+
+**Objective.** A professional, honest, public repository and a tagged release.
+**Dependencies.** 12.
+
+**Tasks.** Finalise `README.md` (what it is, how it works, architecture, pipeline, algorithm summary, install, usage, **measured** results, screenshots, limitations); `CHANGELOG.md`, `CONTRIBUTING.md`; `docs/limitations.md` and `docs/evaluation-results.md` generated from result files; **sync the numbered spec documents with what was actually built** (statuses → Frozen/Accepted; remove "draft"); `requirements-lock.txt`; version bump; clean git history review; tag `v0.1.0`; GitHub release with notes; final demonstration.
+**Deliverables.** As listed; release page.
+**Required tests.** Full suite + a fresh-clone install test (`pip install .`, run CLI on synthetic audio).
+**Acceptance criteria.**
+- Every implemented feature is documented; every number in the README cites a result file.
+- Tests pass; CI green; fresh-clone install works.
+- Git history is meaningful; changes pushed; `v0.1.0` tagged and released.
+- The application is demonstrated end to end.
+**Definition of done.** Project acceptance criteria AC-01…AC-10 ([01](01_PROJECT_REQUIREMENTS.md) §8) each marked with evidence.
+
+## 6. Traceability: requirements → phases → tests
+
+| Requirement | Phase | Verified by |
+|---|---|---|
+| FR-01 | 02 | T-AUD-01…06, 13, 14 |
+| FR-02 | 02 | T-AUD-01…03 |
+| FR-03 | 02 | T-AUD-07…12, 15…17, 22; T-PRE-11 |
+| FR-04 | 03 | T-PRE-01…16 |
+| FR-05 | 04 | T-STFT-01…13 |
+| FR-06 | 05 | T-PK-01…13 |
+| FR-07 | 06 | T-FP-01…10, 12…17 |
+| FR-08 | 06 | T-FP-11 |
+| FR-09 | 07 | T-DB-02, 03, 05, 06, 09, 18 |
+| FR-10 | 07 | T-DB-04, 10…13, 17, 20 |
+| FR-11 | 07 | T-DB-07 |
+| FR-12 | 08 | T-MT-01…06, 08, 12…16; T-E2E-01, 02 |
+| FR-13 | 08 | T-MT-03, 04; T-E2E-01 |
+| FR-14 | 09 | T-MT-07, 09…11; T-E2E-03 |
+| FR-15 | 09 | T-EV-03…06, 10; T-E2E-06 |
+| FR-16 | 10 | T-EV-01, 02, 07…09, 11 |
+| FR-17 | 10 | T-EV-12; T-DB-13 |
+| FR-18 | 08 | T-E2E-04, 05 |
+| FR-19 | 04, 11 | T-VIS-01…04; T-UI-03 |
+| FR-20 | 11 | T-UI-01…05 |
+| FR-21 | 11 | T-DB-15; T-UI-05 |
+| FR-22 | 07 | T-DB-16 |
+| NFR-01 | 04–06 | T-STFT-12, T-PK-11, T-FP-10 |
+| NFR-02 | 10, 12 | benchmark result files |
+| NFR-03 | 12 | T-PERF-01 |
+| NFR-04 | 01 | T-ARCH-01, 02 |
+| NFR-05 | all | code review (no network calls); no network dependency in tests |
+| NFR-06 | 10 | T-EV-07…09; result-file schema |
+| NFR-07 | 01, 12 | ruff, mypy, coverage in CI |
+| NFR-08 | 07 | T-DB-08, 09, 14, 16 |
+| NFR-09 | 10 | T-EV-09; manifest review |
+| NFR-10 | 12 | CI matrix |
+| NFR-11 | 01, 08 | T-ARCH-04; T-MT-14 |
+| NFR-12 | 13 | documentation review against result files |

@@ -1,0 +1,224 @@
+# 11 — Architecture Decisions
+
+| | |
+|---|---|
+| **Document ID** | SF-11 |
+| **Version** | 0.1.0-draft |
+| **Status** | Draft — pending Specification Freeze |
+| **Last updated** | 2026-12-23 |
+| **Depends on** | all other documents |
+| **Defines** | Decisions taken, alternatives rejected, decisions still open, and the change log |
+
+---
+
+## 1. Purpose and process
+
+An **Architecture Decision Record (ADR)** records a choice that is costly to reverse, *why* it was made, and what was rejected. Statuses:
+
+| Status | Meaning |
+|---|---|
+| **Accepted** | Decided; implement as written. Change only by a new ADR that supersedes it. |
+| **Proposed** | A candidate backed by reasoning but awaiting evidence (an experiment) or owner approval. Implement it as the default; expect it may change. |
+| **Superseded** | Replaced by a later ADR (kept for history). |
+
+**When to write one:** a new runtime dependency; a change to a module boundary, data type, schema, or algorithm shape; closing an experiment (EXP-xx) in a way that changes a parameter default; any deviation from a spec. **Process:** draft the ADR → owner approves → update the affected spec documents in the same change ([07](07_API_AND_MODULE_CONTRACTS.md) §12) → add a line to the change log (§5).
+
+## 2. Decision summary
+
+| Area | Decision | Status | ADR |
+|---|---|---|---|
+| Recognition approach | Landmark-based fingerprinting (Wang 2003) | Accepted | 001 |
+| Technique family | Traditional DSP; no deep learning in v0.1 | Accepted | 002 |
+| Fingerprinting code | Our own implementation; NumPy/SciPy primitives only | Accepted | 003 |
+| Audio processing | STFT, own NumPy implementation, validated against SciPy | Accepted | 004 |
+| DSP parameters | 11 025 Hz, 1024/256, 21×41 peaks, fan-out 5, … | Proposed (candidates) | 005 |
+| Hash | Bit-packed `(f1, f2, Δ)`, 25 bits, injective | Accepted | 006 |
+| Time unit | Integer frame indices | Accepted | 007 |
+| Database | SQLite, covering index on hash, rowid tables | Accepted | 008 |
+| Matching | Hash lookup + windowed time-offset voting | Accepted | 009 |
+| Result semantics | Status + *uncalibrated* confidence score | Accepted | 010 |
+| Decision thresholds | `min_votes=20`, `strong_votes=50`, `min_ratio=2.0` | Proposed | 011 |
+| Code structure | Functions for stateless stages; classes where state exists; Protocol-based index | Accepted | 012 |
+| Configuration | Frozen dataclasses; `config_id` stored in DB; mismatch refused | Accepted | 013 |
+| Packaging | Python ≥ 3.11, `src/` layout, optional extras | Accepted | 014 |
+| UI | Streamlit, thin, outside the package | Accepted | 015 |
+| MP3 | libsndfile via SoundFile; no FFmpeg dependency | Accepted | 016 |
+| Evaluation data | Licensed/owned audio only; manifests committed; seeded pool splits | Accepted | 017 |
+| Schema evolution | `PRAGMA user_version` + ordered SQL migrations | Accepted | 018 |
+| Documentation layout | Numbered spec documents are canonical; no duplicates | Accepted | 019 |
+| Determinism | Explicit ordering and tie-break rules | Accepted | 020 |
+| Environment | venv, data, and database outside iCloud-managed folders | Accepted | 021 |
+
+## 3. Decision records
+
+### ADR-001 — Landmark-based fingerprinting
+- **Status:** Accepted.
+- **Context:** We need identification that tolerates noise, volume change, and arbitrary excerpt position, with lookup (not scan) cost.
+- **Decision:** Constellation of spectral peaks → anchor/target landmark hashes → inverted index → time-offset voting (Wang, ISMIR 2003).
+- **Alternatives:** Whole-signal cross-correlation (O(n·m), fragile to noise); chroma/MFCC sequence alignment (less discriminative, heavier matching); learned embeddings (ADR-002).
+- **Consequences:** Robust to additive noise and gain; **not** invariant to tempo/pitch change (documented, EV-07); hashes are tied to the STFT grid, so parameters are fingerprint-affecting.
+
+### ADR-002 — Traditional DSP first; no deep learning
+- **Status:** Accepted.
+- **Context:** Project goals include learning DSP and information retrieval and being able to explain every part.
+- **Decision:** No neural networks in v0.1.0.
+- **Alternatives:** CNN embeddings; neural fingerprints.
+- **Consequences:** Fully explainable and CPU-only; limited invariances; a learned approach would be a separate future project.
+
+### ADR-003 — Own implementation
+- **Status:** Accepted.
+- **Context:** The learning value is in the algorithm.
+- **Decision:** Implement fingerprinting ourselves. NumPy/SciPy are used for primitives (FFT, polyphase resampling, max filter); SciPy's `stft` serves only as a test oracle.
+- **Alternatives:** Existing audio-fingerprinting libraries.
+- **Consequences:** More work and more risk, intentionally.
+
+### ADR-004 — Own NumPy STFT, validated against SciPy
+- **Status:** Accepted.
+- **Context:** The blueprint lists windowing, framing, FFT, magnitude, and log-spectrogram as things to implement; SciPy's `stft` pads and scales in ways that obscure the frame/time conventions we rely on.
+- **Decision:** Implement framing and the FFT call ourselves with fixed semantics (no padding, periodic Hann, block-wise), and test against `scipy.signal.stft` and a naive DFT.
+- **Alternatives:** Use `scipy.signal.stft`/`ShortTimeFFT` directly.
+- **Consequences:** Exact control of time axes and memory; small additional test burden.
+
+### ADR-005 — Candidate DSP parameters, experiment-gated
+- **Status:** Proposed.
+- **Context:** The values in [05](05_FINGERPRINT_ALGORITHM.md) §12 are reasoned starting points, not measured optima.
+- **Decision:** Ship them as defaults; each is changed only by closing its experiment (EXP-01…08) with a result file and an update to this ADR. OAT sweeps plus one joint confirmation on the dev split; frozen before the single test-split run.
+- **Alternatives:** Tune interactively; copy values from other implementations.
+- **Consequences:** Changing a fingerprint-affecting parameter changes `config_id` and requires re-registering libraries.
+
+### ADR-006 — Bit-packed hash, 25 bits
+- **Status:** Accepted.
+- **Context:** Need compact, indexable, inspectable hashes.
+- **Decision:** `h = f1<<(F+D) | f2<<D | Δ` with `F=9`, `D=7`; constraint `2F+D ≤ 31`. See [05](05_FINGERPRINT_ALGORITHM.md) §7.
+- **Alternatives:** SHA-1/truncated digests (opaque, larger, no benefit); 64-bit packing (larger index, unnecessary now).
+- **Consequences:** Injective and reversible (explorer reconstructs landmarks); 33.5 M possible values, heavily non-uniform → posting-list lengths must be measured.
+
+### ADR-007 — Integer frame indices as the time unit
+- **Status:** Accepted.
+- **Decision:** All stored and matched times are integer STFT frame indices; seconds are derived for display. Database column is `anchor_frame`.
+- **Alternatives:** Seconds (floats) with quantisation at match time.
+- **Consequences:** Exact offset arithmetic and histogramming; the stored time depends on `hop_length`/`sample_rate` (covered by `config_id`).
+
+### ADR-008 — SQLite, covering index, rowid tables
+- **Status:** Accepted.
+- **Decision:** SQLite via `sqlite3`; tables `songs`, `fingerprints`, `meta` (+ `recognition_log` in v2); covering index `(hash, song_id, anchor_frame)` plus an index on `song_id`; explicit transactions; WAL. See [06](06_DATABASE_DESIGN.md).
+- **Deviations from the blueprint:** `anchor_time` → `anchor_frame`; added `content_sha256`, `n_fingerprints`, `created_at`, `meta`; `duration` → `duration_s`.
+- **Alternatives:** `WITHOUT ROWID` PK `(hash, song_id, anchor_frame)` (smaller, but drops `id` and complicates the linear-scan baseline — OD-03); LMDB/RocksDB; in-memory dicts persisted with pickle (unsafe, unscalable).
+- **Consequences:** Storage ≈ 55 B/row (to be measured); two indexes to maintain; simple tooling.
+
+### ADR-009 — Offset voting with a tolerance window
+- **Status:** Accepted (tolerance value: EXP-06).
+- **Decision:** For each song, the vote is the maximum number of pairs whose offsets fall in a window of `2w+1` consecutive frames; offset estimate = mode in the window ([05](05_FINGERPRINT_ALGORITHM.md) §9).
+- **Alternatives:** Exact-offset histogram (loses matches to ±1-frame jitter); kernel-density or RANSAC fits (heavier, unnecessary).
+- **Consequences:** Resilient to sub-hop misalignment; slightly higher chance-vote level than `w = 0`.
+
+### ADR-010 — Status plus uncalibrated confidence
+- **Status:** Accepted.
+- **Decision:** Results carry a three-valued `status` and a heuristic `confidence_score ∈ [0,1]` that is **never** called a probability. `best` is `None` for `NO_MATCH`.
+- **Alternatives:** Report vote count only; claim a probability from a logistic model (not validated).
+- **Consequences:** Honest semantics; calibration may be added later only if validated on held-out data ([05](05_FINGERPRINT_ALGORITHM.md) §10.3).
+
+### ADR-011 — Decision thresholds are candidates
+- **Status:** Proposed.
+- **Context:** On a 100-song *synthetic* library, unknown 5 s clips reached best-song votes up to 16 (median 8, p95 12); the chance tail grows with library size.
+- **Decision:** Start at `min_votes=20`, `strong_votes=50`, `min_ratio=2.0`; calibrate on the real dev split from a target false-accept rate (EXP-07); freeze before the test split.
+- **Alternatives:** Fixed "reasonable" numbers; thresholds relative to query landmark count.
+- **Consequences:** Absolute thresholds penalise short clips and depend on library size — documented.
+
+### ADR-012 — Functions for stateless stages, classes where state exists
+- **Status:** Accepted.
+- **Context:** The blueprint sketches `AudioLoader`, `AudioPreprocessor`, `FingerprintGenerator`, `SongMatcher` classes as *illustrative*.
+- **Decision:** Pure functions for loader, preprocessing, STFT, peaks, hashing; classes for `FingerprintGenerator` (holds config), `FingerprintRepository` (owns a connection), `SongMatcher` (holds index + config), and the `Recognizer` facade. Two Protocols (`HashIndex`, `SongCatalog`) decouple matching from SQLite.
+- **Alternatives:** Class per stage (ceremony without state); no Protocols (matching would import the database).
+- **Consequences:** Less boilerplate; matcher is unit-testable against an in-memory index; a linear-scan index drops in for the benchmark.
+
+### ADR-013 — Immutable config with a stored identity
+- **Status:** Accepted.
+- **Decision:** Frozen dataclasses; `FingerprintConfig.config_id` (16 hex of SHA-256 of canonical JSON) stored in `meta` and in every `Fingerprint`; mismatch raises `ConfigMismatchError`.
+- **Alternatives:** Trust the user to keep parameters consistent.
+- **Consequences:** Impossible to silently query a library with incompatible parameters; changing parameters means re-registering (rebuild tooling is OD-05).
+
+### ADR-014 — Python ≥ 3.11, src layout, extras
+- **Status:** Accepted.
+- **Decision:** `requires-python >= 3.11` (for `tomllib`); `src/` layout; extras `viz`, `ui`, `dev`; core = NumPy + SciPy + SoundFile. Venv at `~/.venvs/sonic-fingerprint` (ADR-021).
+- **Alternatives:** Python 3.10 (the machine default; lacks `tomllib`); one flat requirements file.
+- **Consequences:** Must call `python3.12` explicitly on this machine.
+
+### ADR-015 — Streamlit as a thin client outside the package
+- **Status:** Accepted.
+- **Decision:** `app/streamlit_app.py` uses only the public API; the package never imports Streamlit (`T-ARCH-01`).
+- **Alternatives:** Flask/FastAPI + JS (more work, not needed); Tkinter.
+- **Consequences:** UI bugs cannot force engine changes; the engine stays scriptable.
+
+### ADR-016 — MP3 via libsndfile, no FFmpeg dependency
+- **Status:** Accepted.
+- **Context:** Verified at design time: `soundfile 0.14.0` (libsndfile 1.2.2) lists `MP3` in `available_formats()` and decoded an ffmpeg-made MP3.
+- **Decision:** Decode WAV/FLAC/OGG/MP3 only through SoundFile; fail with an upgrade hint if MP3 is unavailable. FFmpeg is optional and used only by tests/evaluation to re-encode audio.
+- **Alternatives:** FFmpeg subprocess fallback (extra dependency, security surface); `pydub`/`audioread`.
+- **Consequences:** One decoding path to test; MP3 needs libsndfile ≥ 1.1.0.
+
+### ADR-017 — Evaluation data policy
+- **Status:** Accepted.
+- **Decision:** Only owned/public-domain/licensed audio; per-track licence in a committed manifest; audio never committed; seeded track-level dev/test pools (50/50), each split 80 % library / 20 % unknown; the test pool is evaluated once after freezing parameters ([08](08_TESTING_AND_EVALUATION.md) §6).
+- **Alternatives:** Using convenient commercial music (not permitted); random query-level splits (leak tracks between tuning and test).
+- **Consequences:** Dataset assembly is real work (OD-07); results are defensible.
+
+### ADR-018 — Schema versioning
+- **Status:** Accepted.
+- **Decision:** `PRAGMA user_version` + ordered forward-only SQL scripts, each applied in a transaction; backup before migrating a file database; refuse databases newer than the code ([06](06_DATABASE_DESIGN.md) §8).
+- **Alternatives:** Alembic (heavy dependency); ad-hoc `ALTER TABLE` at startup.
+- **Consequences:** Phase 11's `recognition_log` is the first real migration.
+
+### ADR-019 — Documentation layout
+- **Status:** Accepted.
+- **Context:** The blueprint's Phase 13 lists `docs/architecture.md`, `signal-processing.md`, `fingerprint-algorithm.md`, `database-design.md`, `evaluation.md`, `limitations.md`; the documentation pack provides numbered specifications that cover the same ground.
+- **Decision:** The numbered specs are the canonical, living documentation (kept in sync with the code through Phase 13). They are **not** duplicated under other names. Phase 13 adds only what does not exist: `docs/limitations.md`, `docs/evaluation-results.md`, plus root `CHANGELOG.md` and `CONTRIBUTING.md`.
+- **Alternatives:** Duplicate/rename (two sources of truth that drift).
+- **Consequences:** The README links to the numbered docs.
+
+### ADR-020 — Determinism rules
+- **Status:** Accepted.
+- **Decision:** The ordering and tie-breaking table in [05](05_FINGERPRINT_ALGORITHM.md) §5.4; engine contains no randomness; evaluation randomness is seeded and recorded.
+- **Consequences:** Bit-exact repeatability on one machine; cross-platform agreement measured, not promised (OD-06).
+
+### ADR-021 — Environment outside iCloud-managed folders
+- **Status:** Accepted.
+- **Context:** The repo lives in iCloud-synchronised `~/Documents`. During specification the disk filled and macOS evicted repository files (including `LICENSE`) to cloud-only placeholders that could not be read.
+- **Decision:** Virtual environment, library databases, datasets, and result directories live outside iCloud-managed folders ([03](03_TECHNICAL_SPECIFICATION.md) §6.4). Moving the repository itself is the owner's call (OD-09). Commit early and often.
+- **Alternatives:** `.venv` in the repo (thousands of synced files; breaks when evicted); relying on iCloud for versioning.
+- **Consequences:** Slightly longer setup; protects the database from sync/eviction.
+
+## 4. Open decisions and pending experiments
+
+| ID | Question | Default until decided | Decide by | Owner/evidence |
+|---|---|---|---|---|
+| OD-01 | Live microphone capture in the dashboard (`st.audio_input`)? | Out of scope; upload only | Start of Phase 11 | Owner |
+| OD-02 | Peak-selection refinements: pre-filter, spectral whitening, per-region normalisation | None applied | Phase 10 | EXP-03, EXP-08 |
+| OD-03 | `WITHOUT ROWID` / more compact storage | Rowid tables | Phase 12 | Measured size and speed |
+| OD-04 | Stop-listing or capping over-popular hashes | None | Phase 12 / Level 3 | Posting-list statistics (EV-08) |
+| OD-05 | Near-duplicate detection at registration; rebuild/re-fingerprint command | Not provided; re-register | Level 3 | Owner |
+| OD-06 | Cross-platform fingerprint reproducibility target | Measure and report only | Phase 12 | Mac vs Linux comparison |
+| OD-07 | Evaluation data sources and licences | None chosen | Start of Phase 10 | Owner |
+| OD-08 | Verify dependency lower bounds; Streamlit minimum version | Bounds in [03](03_TECHNICAL_SPECIFICATION.md) §3.1 | Phase 01 | Lowest-version test run |
+| OD-09 | Move the repository out of iCloud-synced `~/Documents`? | Stay; keep venv/data outside | Before Phase 01 | Owner |
+
+| Experiment | Settles | Parameters | ADR |
+|---|---|---|---|
+| EXP-01 | sample rate | P-01, P-10 | 005 |
+| EXP-02 | STFT resolution | P-02, P-03 | 005 |
+| EXP-03 | peak picking | P-06…P-09, P-11 | 005 |
+| EXP-04 | pairing | P-12…P-14 | 005 |
+| EXP-05 | hash quantisation | P-15, P-16 (and P-17, P-18) | 005 |
+| EXP-06 | offset tolerance | P-20 | 009 |
+| EXP-07 | decision thresholds | P-21…P-23 | 011 |
+| EXP-08 | pre-filtering | P-19 | 005 |
+| EXP-09 | scaling / index benefit | — (benchmark) | 008 |
+
+## 5. Change log
+
+| Date | Change | Documents |
+|---|---|---|
+| 2026-12-23 | Initial specification pack drafted (v0.1.0-draft). Design-time checks run: SoundFile format support, loader error behaviour, throw-away algorithm prototype on synthetic audio (results in [05](05_FINGERPRINT_ALGORITHM.md) Appendix A). | all |
+| 2026-12-23 | Candidate thresholds raised from `min_votes=15/strong_votes=40` to `20/50` after the prototype showed the chance-vote tail reaching 16 on a 100-song synthetic library. | 03, 05, 11 |
+| 2026-12-23 | Environment hazards recorded (disk full; iCloud eviction of repository files). | 01, 03, 09, 11 |
+| 2026-12-23 | **Cross-document review** (scripted + manual). Checked: all links; every `§` reference resolves to a real heading; every FR/NFR/AC/US/ADR/EXP/OD/P/EV/test ID referenced is defined; each FR/NFR is traced to a phase; every catalogued test is required by exactly the phase doc 08 assigns it to; every `FingerprintConfig` default in 03 equals its row in 05 §12; no placeholders; every document has the header fields. **Fixed:** a leftover ellipsis placeholder inside a section reference in 07; an ambiguous bare section reference in 09 (it meant a section of 05); `backup_before_migrate` used in 06 but missing from `LibraryConfig` in 03; a Unicode-minus/ASCII mismatch in the parameter register; an incorrect statement about SQLite id reuse in 06. **SQL verified by execution:** the schema DDL in 06 was run against SQLite 3.55.0. **Not checked mechanically:** prose correctness of the mathematics, which was reviewed by reading. | 03, 05, 06, 07, 09 |

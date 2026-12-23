@@ -1,0 +1,434 @@
+# 07 — API and Module Contracts
+
+| | |
+|---|---|
+| **Document ID** | SF-07 |
+| **Version** | 0.1.0-draft |
+| **Status** | Draft — pending Specification Freeze |
+| **Last updated** | 2026-12-23 |
+| **Depends on** | [02](02_SYSTEM_ARCHITECTURE.md), [03](03_TECHNICAL_SPECIFICATION.md), [04](04_AUDIO_PROCESSING_SPEC.md), [05](05_FINGERPRINT_ALGORITHM.md), [06](06_DATABASE_DESIGN.md) |
+| **Defines** | Exceptions, shared data types, function and class signatures, preconditions, postconditions |
+
+> **This document is the interface of record.** Implementations must match these signatures, types, shapes, dtypes, and exceptions. If an implementation needs a different contract, **stop**, propose the change, and update this document (and the affected specs) before changing code — never silently ([CLAUDE.md](../CLAUDE.md), §Contracts). The code below is the *contract*, not the implementation: bodies are `...`.
+
+---
+
+## 1. Conventions
+
+- Python 3.11, `from __future__ import annotations`, full type hints, `mypy --strict`.
+- NumPy typing: `npt.NDArray[np.float32]` etc. Shapes and dtypes are part of the contract and stated in docstrings.
+- All data types are `@dataclass(frozen=True, slots=True)`. Arrays inside frozen dataclasses are treated as **read-only**: producers set `array.flags.writeable = False`.
+- "Raises" lists are exhaustive for expected failures. Programming errors (wrong types) may raise `TypeError`/`ValueError` and are not part of the contract.
+- Public API = names re-exported in `sonic_fingerprint/__init__.py` (§9.1). Everything else is internal and may change within a phase.
+
+## 2. Exception hierarchy (`errors.py`)
+
+```python
+class SonicFingerprintError(Exception): ...                        # base of everything we raise
+
+class ConfigurationError(SonicFingerprintError): ...                # invalid/unknown config values
+
+class AudioError(SonicFingerprintError): ...
+class AudioFileNotFoundError(AudioError): ...
+class EmptyAudioError(AudioError): ...
+class UnsupportedFormatError(AudioError): ...
+class CorruptAudioError(AudioError): ...
+class AudioTooShortError(AudioError): ...                          # attrs: duration_s, minimum_s
+class AudioTooLongError(AudioError): ...                           # attrs: duration_s, maximum_s
+class SilentAudioError(AudioError): ...
+
+class ProcessingError(SonicFingerprintError): ...
+class SignalTooShortError(ProcessingError): ...                    # fewer samples than n_fft
+
+class FingerprintError(SonicFingerprintError): ...                 # hash field out of range, etc.
+class InsufficientLandmarksError(FingerprintError): ...            # attrs: n_landmarks, minimum
+class SerializationError(FingerprintError): ...
+
+class DatabaseError(SonicFingerprintError): ...
+class DuplicateSongError(DatabaseError): ...                       # attr: existing_song_id
+class SongNotFoundError(DatabaseError): ...                        # attr: song_id
+class SchemaVersionError(DatabaseError): ...                       # DB newer than code
+class ConfigMismatchError(DatabaseError): ...                      # attrs: db_config_id, active_config_id
+class DatabaseBusyError(DatabaseError): ...
+```
+
+Rules: every exception carries a human-readable message following the templates in [04](04_AUDIO_PROCESSING_SPEC.md) §9; attributes listed above are set; wrapped third-party errors use `raise … from exc`.
+
+## 3. Shared data types (`models.py`)
+
+```python
+import numpy as np
+import numpy.typing as npt
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+
+# ---------- audio ----------
+@dataclass(frozen=True, slots=True)
+class AudioMetadata:
+    format: str                 # "WAV" | "FLAC" | "OGG" | "MP3"
+    subtype: str                # e.g. "PCM_16"
+    sample_rate: int            # Hz, > 0
+    n_channels: int             # >= 1
+    n_samples: int              # >= 1 (per channel)
+    duration_s: float           # n_samples / sample_rate
+    file_size_bytes: int
+    content_sha256: str         # 64 lowercase hex chars
+    source_name: str            # file NAME (no directories) or "<memory>"
+
+@dataclass(frozen=True, slots=True)
+class AudioData:
+    samples: npt.NDArray[np.float32]   # (n_samples, n_channels), finite, read-only
+    sample_rate: int
+    metadata: AudioMetadata
+
+@dataclass(frozen=True, slots=True)
+class PreparedAudio:
+    samples: npt.NDArray[np.float32]   # (n,), finite, max|x| == 1.0 (±1e-6), read-only
+    sample_rate: int                   # == FingerprintConfig.sample_rate
+    source_sample_rate: int
+    source_n_channels: int
+    scale_factor: float                # 1 / original peak
+    source_name: str
+    @property
+    def duration_s(self) -> float: ...        # len(samples) / sample_rate
+
+# ---------- signal processing ----------
+@dataclass(frozen=True, slots=True)
+class Spectrogram:
+    db: npt.NDArray[np.float32]        # (n_bins, n_frames), dB re max, max == 0, read-only
+    frequencies_hz: npt.NDArray[np.float64]   # (n_bins,)  b * fs / n_fft
+    times_s: npt.NDArray[np.float64]          # (n_frames,) frame CENTRE times (k*H + N/2) / fs
+    sample_rate: int
+    n_fft: int
+    hop_length: int
+
+@dataclass(frozen=True, slots=True)
+class PeakSet:
+    frames: npt.NDArray[np.int32]      # (n_peaks,)   frame index k
+    bins: npt.NDArray[np.int32]        # (n_peaks,)   bin index b
+    magnitudes_db: npt.NDArray[np.float32]   # (n_peaks,)  S[b,k], <= 0
+    # invariants: equal length; sorted by (frames, bins); unique (frame, bin)
+    def __len__(self) -> int: ...
+    def to_records(self, spec: Spectrogram) -> list[dict[str, float]]:
+        """[{"time": s, "frequency": Hz, "magnitude": linear in (0,1]}, ...] — illustrative/export form."""
+
+# ---------- fingerprint ----------
+@dataclass(frozen=True, slots=True)
+class Fingerprint:
+    hashes: npt.NDArray[np.uint32]         # (n,)  each < 2**31
+    anchor_frames: npt.NDArray[np.int32]   # (n,)  >= 0
+    n_peaks: int
+    duration_s: float
+    config_id: str                         # FingerprintConfig.config_id
+    # invariants: equal length; sorted and unique by (anchor_frames, hashes)
+    def __len__(self) -> int: ...
+    def to_bytes(self) -> bytes: ...                       # np.savez, allow_pickle=False
+    @classmethod
+    def from_bytes(cls, data: bytes) -> "Fingerprint": ...  # raises SerializationError
+
+@dataclass(frozen=True, slots=True)
+class AnalysisArtifacts:                   # everything the Fingerprint Explorer needs
+    prepared: PreparedAudio
+    spectrogram: Spectrogram
+    peaks: PeakSet
+    fingerprint: Fingerprint
+
+# ---------- storage ----------
+@dataclass(frozen=True, slots=True)
+class Song:
+    id: int
+    title: str
+    artist: str
+    file_path: str | None
+    duration_s: float
+    content_sha256: str
+    n_fingerprints: int
+    created_at: str                        # ISO-8601 UTC
+
+@dataclass(frozen=True, slots=True)
+class HashHits:
+    hashes: npt.NDArray[np.int64]          # (m,)  SORTED ascending (then song_id, anchor_frame)
+    song_ids: npt.NDArray[np.int64]        # (m,)
+    anchor_frames: npt.NDArray[np.int64]   # (m,)
+
+@dataclass(frozen=True, slots=True)
+class LibraryStats:
+    n_songs: int
+    n_fingerprints: int
+    total_duration_s: float
+    db_size_bytes: int | None
+    schema_version: int
+    config_id: str
+
+# ---------- results ----------
+class MatchStatus(str, Enum):
+    STRONG_MATCH = "STRONG_MATCH"
+    WEAK_MATCH = "WEAK_MATCH"
+    NO_MATCH = "NO_MATCH"
+
+@dataclass(frozen=True, slots=True)
+class MatchCandidate:
+    song_id: int
+    title: str
+    artist: str
+    votes: int                  # windowed offset votes (05 §9.2)
+    unique_landmarks: int       # distinct query landmarks in the winning window
+    offset_frames: int          # mode offset in the window
+    offset_seconds: float       # offset_frames * hop / fs
+    confidence_score: float     # in [0, 1]; heuristic, NOT a probability (05 §10.3)
+
+@dataclass(frozen=True, slots=True)
+class MatchDiagnostics:
+    n_query_landmarks: int
+    n_unique_query_hashes: int
+    n_hash_hits: int                       # rows returned by lookup
+    n_candidate_songs: int                 # songs with >= 1 pair
+    best_votes: int
+    runner_up_votes: int
+    vote_ratio: float                      # best / max(runner_up, 1)
+    reason: str                            # "strong"|"weak"|"below_min_votes"|"ambiguous_candidates"|
+                                           # "no_hash_hits"|"insufficient_landmarks"
+    timings_ms: dict[str, float]           # stage -> ms; keys listed in §9 (engine adds load…hashing)
+
+@dataclass(frozen=True, slots=True)
+class RecognitionResult:
+    status: MatchStatus
+    best: MatchCandidate | None            # None iff status == NO_MATCH
+    candidates: tuple[MatchCandidate, ...] # ranked, length <= top_k; may be non-empty when NO_MATCH
+    diagnostics: MatchDiagnostics
+    query_duration_s: float
+    config_id: str
+```
+
+## 4. Stage functions
+
+### 4.1 `audio/loader.py`
+
+```python
+SUPPORTED_FORMATS: frozenset[str]            # {"WAV", "FLAC", "OGG", "MP3"}
+
+def load_audio(source: str | os.PathLike[str] | BinaryIO, config: AudioConfig) -> AudioData:
+    """Validate and decode. Algorithm: 04 §3.3.
+    Pre: if BinaryIO, it is seekable.
+    Post: samples float32 (n, ch), finite, read-only; metadata consistent; source unmodified.
+    Raises: AudioFileNotFoundError, EmptyAudioError, UnsupportedFormatError, CorruptAudioError,
+            AudioTooShortError, AudioTooLongError."""
+```
+
+### 4.2 `audio/preprocessing.py`
+
+```python
+def preprocess_audio(audio: AudioData, config: FingerprintConfig, audio_config: AudioConfig) -> PreparedAudio:
+    """mono -> resample -> [high-pass] -> peak-normalise.   04 §5–§8.
+    Pre: audio satisfies AudioData invariants.
+    Post: PreparedAudio invariants; `audio` is not modified; no NaN/Inf.
+    Raises: SilentAudioError."""
+
+def to_mono(samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]: ...        # (n,ch) -> (n,)
+def resample(x: npt.NDArray[np.float32], source_rate: int, target_rate: int) -> npt.NDArray[np.float32]: ...
+def peak_normalize(x: npt.NDArray[np.float32], min_peak: float) -> tuple[npt.NDArray[np.float32], float]: ...
+    # returns (normalised, scale_factor); raises SilentAudioError
+```
+
+### 4.3 `signal_processing/stft.py`
+
+```python
+def compute_stft_magnitude(x: npt.NDArray[np.float32], n_fft: int, hop_length: int, window: str) -> npt.NDArray[np.float32]:
+    """|STFT|, shape (n_fft//2+1, n_frames), n_frames = 1 + (len(x) - n_fft)//hop. No padding. 05 §3.2–§3.4.
+    Block-wise; result independent of block size. Raises: SignalTooShortError."""
+
+def magnitude_to_db(mag: npt.NDArray[np.float32], epsilon: float) -> npt.NDArray[np.float32]:
+    """20*log10(mag+eps) minus its maximum -> max == 0 exactly.  05 §3.5."""
+
+def compute_spectrogram(prepared: PreparedAudio, config: FingerprintConfig) -> Spectrogram:
+    """Composition of the two above plus axes."""
+```
+
+### 4.4 `signal_processing/peaks.py`
+
+```python
+def detect_peaks(spec: Spectrogram, config: FingerprintConfig) -> PeakSet:
+    """05 §5. Post: PeakSet invariants; every peak has min_bin <= bin <= max_bin, magnitude > peak_floor_db;
+    at most max_peaks_per_second per 1-s block; deterministic."""
+```
+
+### 4.5 `fingerprint/hashing.py`
+
+```python
+def pack_hash(f1: int, f2: int, dt: int, config: FingerprintConfig) -> int:
+    """05 §7. Applies quantisation, checks ranges. Raises FingerprintError if a field is out of range."""
+
+def unpack_hash(h: int, config: FingerprintConfig) -> tuple[int, int, int]:
+    """Inverse of pack_hash on the *quantised* fields (f1_q, f2_q, dt_q)."""
+
+def generate_landmarks(peaks: PeakSet, config: FingerprintConfig) -> tuple[npt.NDArray[np.uint32], npt.NDArray[np.int32]]:
+    """05 §6. Returns (hashes, anchor_frames) sorted & unique by (anchor_frame, hash).
+    Post: len <= fan_out * len(peaks); every dt within [target_dt_min_frames, target_dt_max_frames]."""
+```
+
+`pack_hash`/`unpack_hash` accept Python ints; a vectorised `pack_hashes(f1: NDArray, f2: NDArray, dt: NDArray, config) -> NDArray[np.uint32]` exists for the generator and must agree element-wise with `pack_hash` (test `T-FP-02`).
+
+## 5. Protocols (`models.py` or `matching/protocols.py`)
+
+```python
+class HashIndex(Protocol):
+    def lookup(self, hashes: npt.NDArray[np.int64]) -> HashHits:
+        """Return every stored row whose hash is in `hashes` (duplicates in the argument are ignored).
+        Post: result arrays equal length, sorted by (hash, song_id, anchor_frame)."""
+
+class SongCatalog(Protocol):
+    def get_songs(self, song_ids: Sequence[int]) -> dict[int, Song]:
+        """Missing ids are simply absent from the result (no exception)."""
+```
+
+Implementations: `FingerprintRepository` (SQLite), `InMemoryIndex` (evaluation/tests; dict of arrays), `LinearScanIndex` (benchmark: SQLite `NOT INDEXED`).
+
+## 6. `FingerprintGenerator` (`fingerprint/generator.py`)
+
+```python
+class FingerprintGenerator:
+    def __init__(self, config: FingerprintConfig, audio_config: AudioConfig) -> None: ...
+
+    @property
+    def config_id(self) -> str: ...
+
+    def generate(self, audio: AudioData) -> Fingerprint:
+        """preprocess -> spectrogram -> peaks -> landmarks.
+        Pre: audio from load_audio. Post: Fingerprint invariants; config_id == self.config_id.
+        An audio clip with too few peaks returns an EMPTY Fingerprint (len 0); it does not raise.
+        Raises: SilentAudioError, SignalTooShortError."""
+
+    def analyze(self, audio: AudioData) -> AnalysisArtifacts:
+        """Same as generate but also returns the intermediates (for the explorer). Higher memory."""
+```
+
+Stateless apart from config: safe to reuse and call repeatedly.
+
+## 7. `FingerprintRepository` (`database/repository.py`)
+
+```python
+class FingerprintRepository:                      # implements HashIndex and SongCatalog
+    @classmethod
+    def open(cls, path: str | os.PathLike[str], config: FingerprintConfig, library: LibraryConfig,
+             *, create: bool = True) -> "FingerprintRepository":
+        """Opens/creates the database. Applies migrations (06 §8) and the config guard (06 §3.1).
+        Path ':memory:' gives a private in-memory database.
+        Raises: SchemaVersionError, ConfigMismatchError, DatabaseError, DatabaseBusyError."""
+
+    def close(self) -> None: ...
+    def __enter__(self) -> "FingerprintRepository": ...
+    def __exit__(self, *exc: object) -> None: ...
+
+    # --- writes (each in one transaction) ---
+    def add_song(self, *, title: str, artist: str, file_path: str | None, duration_s: float,
+                 content_sha256: str, fingerprint: Fingerprint) -> Song:
+        """Atomic. Pre: fingerprint.config_id == stored config id; len(fingerprint) > 0.
+        Raises: DuplicateSongError (sha256 exists), ConfigMismatchError, DatabaseError."""
+    def remove_song(self, song_id: int) -> None:
+        """Cascades to fingerprints. Raises SongNotFoundError."""
+    def append_recognition_log(self, entry: RecognitionLogEntry) -> None: ...           # schema v2 (Phase 11)
+
+    # --- reads ---
+    def lookup(self, hashes: npt.NDArray[np.int64]) -> HashHits: ...                    # HashIndex
+    def get_songs(self, song_ids: Sequence[int]) -> dict[int, Song]: ...                # SongCatalog
+    def get_song(self, song_id: int) -> Song: ...                                       # raises SongNotFoundError
+    def find_by_sha256(self, content_sha256: str) -> Song | None: ...
+    def list_songs(self) -> list[Song]: ...                                             # ordered by id
+    def stats(self) -> LibraryStats: ...
+    def recognition_history(self, limit: int = 100) -> list[RecognitionLogEntry]: ...   # schema v2
+    def verify_integrity(self) -> IntegrityReport: ...                                  # 06 §10
+    def lookup_linear(self, hashes: npt.NDArray[np.int64]) -> HashHits: ...             # benchmark baseline (NOT INDEXED)
+```
+
+Supporting types: `RecognitionLogEntry` (fields = columns of `recognition_log`, 06 §8), `IntegrityReport` (`ok: bool`, `checks: tuple[IntegrityCheck, ...]`; `IntegrityCheck(name: str, passed: bool, detail: str)`).
+
+Invariants: `lookup` returns hashes sorted ascending; `lookup(h)` ⊆ stored rows; the `NOT INDEXED` and indexed variants return identical arrays.
+
+## 8. `SongMatcher` (`matching/matcher.py`)
+
+```python
+class SongMatcher:
+    def __init__(self, index: HashIndex, catalog: SongCatalog, config: MatchingConfig,
+                 fingerprint_config: FingerprintConfig) -> None: ...      # fingerprint_config: hop/sr for seconds
+
+    def identify(self, fingerprint: Fingerprint) -> RecognitionResult:
+        """05 §9–§10.
+        Pre: fingerprint.config_id == fingerprint_config.config_id (else ConfigMismatchError).
+        Post: candidates sorted by (-votes, song_id), len <= top_k; best is None iff NO_MATCH;
+        status consistent with thresholds; diagnostics.timings_ms has keys 'lookup' and 'voting'.
+        An empty fingerprint returns NO_MATCH(reason='insufficient_landmarks'); it does not raise."""
+```
+
+Pure with respect to its inputs: no I/O beyond `index.lookup` and `catalog.get_songs`; deterministic.
+
+## 9. `Recognizer` facade (`engine.py`)
+
+```python
+class Recognizer:
+    def __init__(self, repository: FingerprintRepository, config: EngineConfig) -> None: ...
+
+    @classmethod
+    def open(cls, config: EngineConfig | None = None, *, db_path: str | os.PathLike[str] | None = None) -> "Recognizer":
+        """Resolves config precedence (03 §7.3), opens the repository."""
+
+    def register_song(self, source: str | os.PathLike[str] | BinaryIO, *, title: str, artist: str = "",
+                      on_duplicate: Literal["error", "skip"] | None = None) -> Song:
+        """Flow: 02 §3.1 (load -> duplicate check -> fingerprint -> landmark minimum -> one transaction).
+        Raises: any AudioError, DuplicateSongError, InsufficientLandmarksError, ConfigMismatchError, DatabaseError."""
+
+    def identify(self, source: str | os.PathLike[str] | BinaryIO, *, log: bool = False) -> RecognitionResult:
+        """load -> fingerprint -> match. Raises: any AudioError. `log=True` appends to recognition_log (schema v2)."""
+    def identify_audio(self, audio: AudioData, *, log: bool = False) -> RecognitionResult: ...
+
+    def analyze(self, source: str | os.PathLike[str] | BinaryIO) -> AnalysisArtifacts: ...   # explorer
+    def list_songs(self) -> list[Song]: ...
+    def remove_song(self, song_id: int) -> None: ...
+    def stats(self) -> LibraryStats: ...
+    def verify(self) -> IntegrityReport: ...
+    def close(self) -> None: ...
+    def __enter__(self) -> "Recognizer": ...
+    def __exit__(self, *exc: object) -> None: ...
+```
+
+`RecognitionResult.diagnostics.timings_ms` keys (milliseconds, wall clock via `time.perf_counter`): `load`, `preprocess`, `stft`, `peaks`, `hashing`, `lookup`, `voting`, `total`. Stages the call did not run are absent (e.g. `identify_audio` has no `load`).
+
+### 9.1 Public API (`sonic_fingerprint/__init__.py`)
+
+`__version__`, `Recognizer`, `EngineConfig`, `AudioConfig`, `FingerprintConfig`, `MatchingConfig`, `LibraryConfig`, `RecognitionResult`, `MatchStatus`, `MatchCandidate`, `Song`, `Fingerprint`, `AudioData`, `load_audio`, `FingerprintGenerator`, `SonicFingerprintError` and the exception subclasses. Importing the package must be cheap and must not import matplotlib or streamlit.
+
+## 10. CLI contract (`main.py`)
+
+Entry points: `sonic-fingerprint` and `python -m sonic_fingerprint`. Global options: `--db PATH`, `--config PATH`, `--log-level LEVEL`, `--version`.
+
+| Command | Behaviour | Output (stdout) | Exit codes |
+|---|---|---|---|
+| `register PATH --title T [--artist A] [--on-duplicate error\|skip]` | `Recognizer.register_song` | one line: `registered id=<id> "<title>" (<n> fingerprints, <dur>s)` | 0 ok; 2 usage; 3 audio error; 4 duplicate; 5 database/config error |
+| `identify PATH [--json] [--top N]` | `Recognizer.identify` | human table, or JSON of `RecognitionResult` with `--json` | 0 = ran (even if `NO_MATCH`); 3 audio error; 5 database/config error |
+| `list` | `list_songs` | table: id, title, artist, duration, fingerprints | 0 |
+| `remove ID` | `remove_song` | `removed id=<id>` | 0; 6 not found |
+| `stats` | `stats` | key: value lines | 0 |
+| `verify` | `verify` | one line per check; summary | 0 all passed; 7 any failed |
+
+Rules: errors → one line on **stderr** (`error: <message>`), never a traceback (unless `--log-level DEBUG`); stdout carries results only; `identify` exit code does **not** signal match/no-match (scripts read the output). JSON schema = `dataclasses.asdict` of `RecognitionResult` with enums as strings and arrays absent.
+
+## 11. Visualisation contract (`visualization/plots.py`)
+
+All functions import matplotlib lazily and return the `Axes` they drew on.
+
+```python
+def plot_waveform(audio: PreparedAudio | AudioData, ax: "Axes | None" = None) -> "Axes": ...
+def plot_spectrogram(spec: Spectrogram, ax: "Axes | None" = None, *, db_range: float = 80.0) -> "Axes": ...
+def plot_peaks(spec: Spectrogram, peaks: PeakSet, ax: "Axes | None" = None) -> "Axes": ...
+def plot_landmarks(spec: Spectrogram, peaks: PeakSet, fingerprint: Fingerprint, config: FingerprintConfig,
+                   ax: "Axes | None" = None, *, max_landmarks: int = 200) -> "Axes":
+    """Draws anchor→target segments reconstructed with unpack_hash + anchor_frames (no extra storage)."""
+```
+
+## 12. Contract change process
+
+1. Propose the change (what, why, which modules/tests are affected).
+2. Update this document and any spec it touches (05, 06, …) in the same change.
+3. Add an entry to [11](11_ARCHITECTURE_DECISIONS.md) §5 (change log) — and an ADR if it alters an Accepted decision.
+4. Implement and update the tests that encode the old contract.
+Adding an *optional* keyword argument with a default, or a new function, is not a breaking change; changing a type, shape, dtype, ordering guarantee, exception, or default is.
