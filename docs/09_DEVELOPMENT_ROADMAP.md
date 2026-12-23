@@ -21,7 +21,7 @@
 | 2. **Plan** | implementer | Inspect the repo; post a short plan: files to create/change, tests to write, specs relied on, risks. **Wait for owner approval before coding.** |
 | 3. **Implement** | implementer | Small, reviewable changes on a branch `phase-NN-<slug>`. Tests first or alongside. |
 | 4. **Verify** | implementer, then owner | Run the required tests and the full local gate ([03](03_TECHNICAL_SPECIFICATION.md) §6.2). Show real output. Demonstrate each acceptance criterion. |
-| 5. **Commit and push** | owner approves | Only verified changes; reviewed diff; meaningful message. Never commit or push without approval. |
+| 5. **Commit and push** | owner approves | Only verified changes; reviewed diff; meaningful messages. The implementer hands over **five commits per phase** ([10](10_CODING_STANDARDS.md) §11), each verified green on its own. Never commit or push without approval. |
 
 ### 1.2 The five statuses
 
@@ -89,7 +89,7 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | Phase | Title | Planned | Implemented | Tested & verified | Committed & pushed | Released |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | 00 | Specification & freeze | ✅ | ✅ (drafted) | ⬜ (owner review) | ⬜ | ⬜ |
-| 01 | Project foundation & architecture | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 01 | Project foundation & architecture | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
 | 02 | Audio ingestion & validation | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 03 | Audio preprocessing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 04 | FFT & spectrogram | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -102,6 +102,8 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | 11 | Application interface | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 12 | Testing, optimisation & reliability | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 13 | Documentation, release & publication | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+
+**Evidence.** *Phase 01:* 205 tests pass on Python 3.12.16 with the latest dependencies and on Python 3.11.13 with every dependency at its lowest allowed version; `ruff check`, `ruff format --check`, and `mypy --strict src` are clean; coverage 95 % (uncovered: the empty skeletons of later phases, the `__main__` guard, and the "package not installed" version fallback). Required tests T-ARCH-01…04 and T-CFG-01…06 pass, and mutation checks confirmed the architecture and parameter-pinning tests fail when the rules are broken. Not yet committed: awaiting owner approval ([03](03_TECHNICAL_SPECIFICATION.md) §3.1–§3.2 for versions).
 
 ## 4. Dependencies and ordering notes
 

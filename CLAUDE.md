@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack drafted in `docs/` (status: **Draft — pending Specification Freeze**). **No implementation exists yet.** Do not start Phase 01 until the owner has approved the specification freeze and your Phase 01 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §2).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phase 01 (foundation) is implemented and tested on branch `phase-01-foundation`, awaiting owner review and approval to commit.** Phases 02–13 do not exist yet. Do not start Phase 02 until the owner has approved Phase 01 and your Phase 02 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
@@ -28,6 +28,8 @@ Before implementing any feature, read the relevant documents in `docs/`. Precede
 - Create the virtual environment **outside** the repo: `~/.venvs/sonic-fingerprint`. Put databases, datasets, and result directories **outside** iCloud-managed folders (the repo is under `~/Documents`, which iCloud syncs).
 - **Disk space is critically low on this machine.** Run `df -h .` before installing or generating data; if free space is under 3 GB, stop and tell the owner. Never delete files you did not create to make room.
 - If a file read hangs or times out and `ls -lO` shows `dataless`, iCloud has evicted it. Do not retry in a loop: report it.
+- Lowest-version check (OD-08): use a throw-away **Python 3.11** env in the scratchpad (never in the repo) with every dependency pinned to its lower bound in `pyproject.toml`; on 3.12 the oldest scipy is not installable. Delete it afterwards.
+- Never run a formatter over `docs/` or `*.md`: ruff ≥ 0.17 reformats code blocks in Markdown (`pyproject.toml` excludes `*.md`). When you mutate source to test a test, clear `__pycache__` afterwards (same-second edits leave stale bytecode).
 - Details: [docs/03](docs/03_TECHNICAL_SPECIFICATION.md) §6.
 
 ## Commands (after Phase 01)
@@ -79,7 +81,8 @@ streamlit run app/streamlit_app.py
 ## Git
 
 - **Do not commit or push without reviewing the changed files and receiving approval.** Never force-push `main`; never rewrite published history.
-- Commit messages: `phase-NN: <imperative summary>`; one logical change per commit.
+- Commit messages: `phase-NN: <imperative summary>`; one logical change per commit. **No `Co-Authored-By` trailer** (owner preference).
+- **Five commits per phase.** Once a phase is verified, hand the owner exactly five commits: for each, the message, the files it contains, and the `git add` / `git commit` commands. Order them by dependency (tooling and config, then core code, then tests and CLI, then docs and status board) so each commit passes the tests on its own, and **prove that** before claiming it: apply the commits one by one to a scratch copy outside the repo and run the tests at each step. If a phase truly cannot split into five coherent commits, say why and propose the closest split; never pad. The owner runs the commands unless they ask you to.
 - Never commit audio, `*.sqlite3`, virtual environments, caches, or secrets. Commit manifests and small result JSON only.
 
 ## Phase completion criteria

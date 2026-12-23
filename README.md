@@ -2,7 +2,7 @@
 
 > An audio identification engine built from the ground up with digital signal processing, landmark-based fingerprinting, and indexed hash matching — a simplified, transparent re-implementation of the approach described in *An Industrial-Strength Audio Search Algorithm* (Wang, ISMIR 2003).
 
-**Status: specification complete, implementation not started.** Everything below marked *(planned)* describes the design in [`docs/`](docs/); none of it exists as code yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
+**Status: specification complete; Phase 01 (project foundation) implemented, awaiting owner review.** Only the package skeleton, configuration, data types, exceptions, logging, and a `--version`/`--help` CLI exist as code. Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
 
 This is an independent educational and portfolio project. It is not affiliated with Shazam, Apple, or any commercial service.
 
@@ -99,7 +99,7 @@ A fuller list is in [`docs/05_FINGERPRINT_ALGORITHM.md`](docs/05_FINGERPRINT_ALG
 | Phase | Title | Status |
 |---|---|---|
 | 00 | Specification & freeze | Drafted; awaiting owner review |
-| 01 | Project foundation & architecture | Planned |
+| 01 | Project foundation & architecture | Implemented and tested; awaiting owner review |
 | 02 | Audio ingestion & validation | Planned |
 | 03 | Audio preprocessing | Planned |
 | 04 | FFT & spectrogram | Planned |

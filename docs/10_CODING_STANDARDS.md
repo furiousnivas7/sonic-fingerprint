@@ -103,7 +103,8 @@ These rules are requirements, not suggestions. A review that finds a violation s
 ## 11. Git conventions
 
 - Branch per phase: `phase-NN-<slug>`. `main` stays green and releasable.
-- Commit message: `phase-NN: <imperative summary, ≤ 72 chars>`, blank line, then *why* (and what changed in behaviour) where not obvious. One logical change per commit.
+- Commit message: `phase-NN: <imperative summary, ≤ 72 chars>`, blank line, then *why* (and what changed in behaviour) where not obvious. One logical change per commit. No `Co-Authored-By` trailer (owner preference).
+- **Five commits per phase**, ordered by dependency (tooling and config, core code, tests and CLI, docs and status board) so that each commit passes the tests on its own. The implementer verifies this by applying the commits in order to a scratch copy and running the tests at each step. A phase that cannot split coherently into five gets the closest honest split and an explanation, never padding.
 - Never commit: audio, databases (`*.sqlite3`), virtual environments, caches, large result artefacts, secrets. Manifests and small result JSON are committed.
 - **Do not commit or push without reviewing the changed files and receiving the owner's approval.** Never force-push `main`. Never rewrite published history.
 - Releases: annotated tag `vMAJOR.MINOR.PATCH`; `CHANGELOG.md` updated in the release commit.

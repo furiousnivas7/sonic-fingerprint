@@ -44,7 +44,7 @@
 | Package | Constraint | Group |
 |---|---|---|
 | numpy | `>=1.26` | core |
-| scipy | `>=1.11` | core |
+| scipy | `>=1.11.1` | core |
 | soundfile | `>=0.12.1` | core |
 | matplotlib | `>=3.8` | `viz` |
 | streamlit | `>=1.40` | `ui` (includes `viz`) |
@@ -53,11 +53,25 @@
 | ruff | `>=0.6` | `dev` |
 | mypy | `>=1.11` | `dev` |
 
-**Status of these bounds.** They are conservative lower bounds chosen by the specification author, not minimums that have been verified by test. Phase 01's definition of done includes installing the *lowest* allowed versions in a throw-away environment and running the suite; where that fails, the bound is raised and this table updated (OD-08).
+**Status of these bounds (Phase 01, OD-08 partly closed).** The lowest allowed versions of numpy, scipy, soundfile, matplotlib, and streamlit (with pytest 8.0.0 and pytest-cov 5.0.0) were installed in a throw-away environment on **Python 3.11.13, macOS arm64** (numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1 with libsndfile 1.2.0, matplotlib 3.8.0, streamlit 1.40.0) and the Phase 01 suite passed (205 tests); `MP3` was in `soundfile.available_formats()`. One bound was changed: scipy 1.11.0 is a **yanked** release on PyPI (reason given: "License Violation"), so the bound is `>=1.11.1`. **Limits of this check:** Phase 01 code calls almost nothing in these libraries, so it shows the lower bounds install and import together, not that later code behaves identically on them. Every phase that first uses a library function (`resample_poly` in 03, `maximum_filter` in 05, `soundfile` decoding in 02, Matplotlib in 04, Streamlit in 11) must re-run its tests in the lowest-version environment before closing OD-08. The dev-tool bounds (`ruff>=0.6`, `mypy>=1.11`) were **not** tested at their minimums; only the latest versions were used. On Python 3.12 the lowest installable scipy is 1.11.2 (first release with 3.12 wheels), so the lowest-version check must use Python 3.11.
 
 ### 3.2 Versions observed during specification
 
-A throw-away environment on **Python 3.12, macOS arm64** resolved `numpy 2.5.5` and `soundfile 0.14.0` (libsndfile 1.2.2). In it, `soundfile.available_formats()` listed `MP3`, `OGG`, and `FLAC`, and `soundfile.LibsndfileError` existed. SciPy, Matplotlib, and Streamlit were **not** installed there (the disk filled — §6.4), so their behaviour is unverified and must be verified in Phase 01.
+*At specification time* a throw-away environment on Python 3.12, macOS arm64 resolved `numpy 2.5.5` and `soundfile 0.14.0` (libsndfile 1.2.2); `soundfile.available_formats()` listed `MP3`, `OGG`, and `FLAC`, and `soundfile.LibsndfileError` existed. SciPy, Matplotlib, and Streamlit could not be installed then (the disk filled, §6.4).
+
+*Phase 01 resolution* (`pip install -e ".[dev,ui]"` on **Python 3.12.16, macOS arm64**, 2026-12-23):
+
+| Package | Resolved version |
+|---|---|
+| numpy | 2.5.5 |
+| scipy | 1.18.1 |
+| soundfile | 0.14.0 (libsndfile 1.2.2; formats WAV, FLAC, OGG, MP3 all available) |
+| matplotlib | 3.11.2 |
+| streamlit | 1.69.0 |
+| pytest / pytest-cov | 9.2.0 / 7.1.0 |
+| ruff / mypy | 0.17.8 / 2.5.0 |
+
+The virtual environment is about 680 MB (the §6.4 estimate of 1–1.5 GB was high). Two tool behaviours worth knowing: `ruff >= 0.17` also reformats Python code blocks inside Markdown files, so `pyproject.toml` excludes `*.md` to keep these specifications untouched; and `setuptools` now deprecates the table form of `license`, so the skeleton in §5 uses the SPDX string form.
 
 ### 3.3 Lock file
 
@@ -134,7 +148,7 @@ The implementer creates this file in Phase 01. Illustrative skeleton (versions p
 
 ```toml
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]          # >=77 for the SPDX `license` string
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -143,8 +157,9 @@ version = "0.0.0"                      # bumped at release; single source: this 
 description = "Audio identification engine using landmark-based fingerprinting"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
-dependencies = ["numpy>=1.26", "scipy>=1.11", "soundfile>=0.12.1"]
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26", "scipy>=1.11.1", "soundfile>=0.12.1"]
 
 [project.optional-dependencies]
 viz = ["matplotlib>=3.8"]
@@ -170,10 +185,14 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+extend-exclude = ["*.md"]              # ruff >= 0.17 would reformat code blocks in these specs
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
+
+[tool.coverage.run]
+source = ["sonic_fingerprint"]
 ```
 
 Ruff rule selection and docstring convention are in [10](10_CODING_STANDARDS.md) §3.
