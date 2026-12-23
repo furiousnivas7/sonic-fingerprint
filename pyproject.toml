@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77"]          # >=77 for the SPDX `license` string (docs/03 section 5)
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sonic-fingerprint"
+version = "0.0.0"                      # bumped at release; single source: this field
+description = "Audio identification engine using landmark-based fingerprinting"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26", "scipy>=1.11.1", "soundfile>=0.12.1"]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.8"]
+ui  = ["streamlit>=1.40", "matplotlib>=3.8"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+sonic-fingerprint = "sonic_fingerprint.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "slow: takes more than ~5 s",
+  "realdata: needs the external evaluation dataset; skipped when absent",
+  "ffmpeg: needs the ffmpeg binary; skipped when absent",
+  "integration: crosses module boundaries",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# ruff >= 0.17 also reformats Python code blocks inside Markdown, which would rewrite the
+# specification documents. Keep the specs byte-stable: ruff handles Python files only.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# docs/10 section 3. T20 flags print; PLR2004 flags magic values in comparisons;
+# D enforces docstrings (Google convention below).
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF", "NPY", "PTH", "T20", "PLR2004", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "PLR2004"]
+"src/sonic_fingerprint/main.py" = ["T20"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+
+[tool.coverage.run]
+source = ["sonic_fingerprint"]

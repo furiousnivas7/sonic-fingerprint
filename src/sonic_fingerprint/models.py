@@ -1,0 +1,460 @@
+"""Shared immutable data types and Protocols.
+
+Specified in docs/07 sections 3 and 5. These types are the contract between modules that
+are built in separate phases: a producer and a consumer integrate because both follow the
+shapes, dtypes, and orderings documented here.
+
+All data types are frozen dataclasses. Arrays stored in them are treated as read-only:
+producers set ``array.flags.writeable = False`` (docs/07 section 1).
+
+Methods whose behaviour belongs to a later phase are present with their contract signature
+and raise :class:`NotImplementedError` until that phase lands.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import Enum
+from typing import Protocol
+
+import numpy as np
+import numpy.typing as npt
+
+
+# ----------------------------------------------------------------------- audio
+@dataclass(frozen=True, slots=True)
+class AudioMetadata:
+    """Facts about an audio source, gathered by the loader (docs/04 section 3).
+
+    Attributes:
+        format: Container format: ``"WAV"``, ``"FLAC"``, ``"OGG"`` or ``"MP3"``.
+        subtype: Sample encoding, for example ``"PCM_16"``.
+        sample_rate: Sampling rate in Hz, greater than 0.
+        n_channels: Number of channels, at least 1.
+        n_samples: Samples per channel, at least 1.
+        duration_s: ``n_samples / sample_rate`` in seconds.
+        file_size_bytes: Size of the source in bytes.
+        content_sha256: 64 lowercase hex characters; SHA-256 of the source bytes.
+        source_name: File *name* without directories, or ``"<memory>"``.
+    """
+
+    format: str
+    subtype: str
+    sample_rate: int
+    n_channels: int
+    n_samples: int
+    duration_s: float
+    file_size_bytes: int
+    content_sha256: str
+    source_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class AudioData:
+    """Decoded audio as produced by ``load_audio``.
+
+    Attributes:
+        samples: ``float32`` array of shape ``(n_samples, n_channels)``; finite; read-only.
+        sample_rate: Sampling rate in Hz.
+        metadata: Facts about the source.
+    """
+
+    samples: npt.NDArray[np.float32]
+    sample_rate: int
+    metadata: AudioMetadata
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedAudio:
+    """Audio canonicalised for analysis (docs/04 sections 5-8).
+
+    Attributes:
+        samples: ``float32`` array of shape ``(n,)``; finite; ``max|x| == 1.0`` within
+            ``1e-6``; read-only.
+        sample_rate: Equals ``FingerprintConfig.sample_rate``.
+        source_sample_rate: Sample rate of the original audio in Hz.
+        source_n_channels: Channel count of the original audio.
+        scale_factor: ``1 / original peak``; the gain applied by peak normalisation.
+        source_name: File name (or ``"<memory>"``) the audio came from.
+    """
+
+    samples: npt.NDArray[np.float32]
+    sample_rate: int
+    source_sample_rate: int
+    source_n_channels: int
+    scale_factor: float
+    source_name: str
+
+    @property
+    def duration_s(self) -> float:
+        """Duration in seconds, ``len(samples) / sample_rate``."""
+        return len(self.samples) / self.sample_rate
+
+
+# ------------------------------------------------------------ signal processing
+@dataclass(frozen=True, slots=True)
+class Spectrogram:
+    """Log-magnitude spectrogram (docs/05 section 3).
+
+    Attributes:
+        db: ``float32`` array of shape ``(n_bins, n_frames)`` in dB relative to its own
+            maximum, so ``max == 0``; read-only.
+        frequencies_hz: ``float64`` array ``(n_bins,)``; ``b * fs / n_fft``.
+        times_s: ``float64`` array ``(n_frames,)``; frame *centre* times
+            ``(k * H + N / 2) / fs``.
+        sample_rate: Sampling rate in Hz.
+        n_fft: Window length in samples.
+        hop_length: Hop in samples.
+    """
+
+    db: npt.NDArray[np.float32]
+    frequencies_hz: npt.NDArray[np.float64]
+    times_s: npt.NDArray[np.float64]
+    sample_rate: int
+    n_fft: int
+    hop_length: int
+
+
+@dataclass(frozen=True, slots=True)
+class PeakSet:
+    """Sparse spectral peaks (docs/05 section 5).
+
+    Invariants: the three arrays have equal length; sorted by ``(frames, bins)``; each
+    ``(frame, bin)`` pair is unique.
+
+    Attributes:
+        frames: ``int32`` array ``(n_peaks,)``; frame index ``k``.
+        bins: ``int32`` array ``(n_peaks,)``; bin index ``b``.
+        magnitudes_db: ``float32`` array ``(n_peaks,)``; ``S[b, k]``, at most 0.
+    """
+
+    frames: npt.NDArray[np.int32]
+    bins: npt.NDArray[np.int32]
+    magnitudes_db: npt.NDArray[np.float32]
+
+    def __len__(self) -> int:
+        """Return the number of peaks."""
+        return len(self.frames)
+
+    def to_records(self, spec: Spectrogram) -> list[dict[str, float]]:
+        """Export as ``[{"time": s, "frequency": Hz, "magnitude": linear in (0, 1]}, ...]``.
+
+        Args:
+            spec: The spectrogram the peaks were detected in; supplies the axes.
+
+        Returns:
+            One dictionary per peak, in peak order.
+        """
+        # TODO(phase-05): implement with detect_peaks (docs/09 Phase 05 tasks).
+        raise NotImplementedError("PeakSet.to_records is implemented in Phase 05.")
+
+
+# ------------------------------------------------------------------ fingerprint
+@dataclass(frozen=True, slots=True)
+class Fingerprint:
+    """A set of landmark hashes with their anchor times (docs/05 section 8).
+
+    Invariants: equal lengths; sorted and unique by ``(anchor_frames, hashes)``; every
+    hash is below ``2**31``; ``anchor_frames >= 0``.
+
+    Attributes:
+        hashes: ``uint32`` array ``(n,)``; packed hashes.
+        anchor_frames: ``int32`` array ``(n,)``; anchor frame index of each landmark.
+        n_peaks: Peaks the landmarks were built from.
+        duration_s: Duration in seconds of the fingerprinted audio.
+        config_id: ``FingerprintConfig.config_id`` that produced it.
+    """
+
+    hashes: npt.NDArray[np.uint32]
+    anchor_frames: npt.NDArray[np.int32]
+    n_peaks: int
+    duration_s: float
+    config_id: str
+
+    def __len__(self) -> int:
+        """Return the number of landmarks."""
+        return len(self.hashes)
+
+    def to_bytes(self) -> bytes:
+        """Serialise to an uncompressed ``numpy.savez`` archive without pickle.
+
+        Returns:
+            Bytes that :meth:`from_bytes` reads back bit-exactly.
+        """
+        # TODO(phase-06): implement per docs/05 section 8.
+        raise NotImplementedError("Fingerprint.to_bytes is implemented in Phase 06.")
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> Fingerprint:
+        """Reconstruct a fingerprint serialised by :meth:`to_bytes`.
+
+        Args:
+            data: Bytes produced by :meth:`to_bytes`.
+
+        Returns:
+            The reconstructed fingerprint.
+
+        Raises:
+            SerializationError: The data is malformed, incomplete, or of an unknown version.
+        """
+        # TODO(phase-06): implement per docs/05 section 8.
+        raise NotImplementedError("Fingerprint.from_bytes is implemented in Phase 06.")
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisArtifacts:
+    """Every intermediate the Fingerprint Explorer needs.
+
+    Attributes:
+        prepared: The canonicalised audio.
+        spectrogram: Its log-magnitude spectrogram.
+        peaks: Peaks detected in the spectrogram.
+        fingerprint: The fingerprint built from the peaks.
+    """
+
+    prepared: PreparedAudio
+    spectrogram: Spectrogram
+    peaks: PeakSet
+    fingerprint: Fingerprint
+
+
+# ---------------------------------------------------------------------- storage
+@dataclass(frozen=True, slots=True)
+class Song:
+    """A registered reference song (docs/06 section 3).
+
+    Attributes:
+        id: Database id; unique among current rows only (docs/06 section 3).
+        title: Song title.
+        artist: Artist name (may be empty).
+        file_path: Location of the reference audio, or ``None``.
+        duration_s: Duration in seconds.
+        content_sha256: SHA-256 of the reference audio bytes.
+        n_fingerprints: Number of stored landmark rows.
+        created_at: ISO-8601 UTC timestamp.
+    """
+
+    id: int
+    title: str
+    artist: str
+    file_path: str | None
+    duration_s: float
+    content_sha256: str
+    n_fingerprints: int
+    created_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class HashHits:
+    """Stored rows whose hash matched a query hash.
+
+    Attributes:
+        hashes: ``int64`` array ``(m,)``, sorted ascending (then ``song_id``, ``anchor_frame``).
+        song_ids: ``int64`` array ``(m,)``.
+        anchor_frames: ``int64`` array ``(m,)``.
+    """
+
+    hashes: npt.NDArray[np.int64]
+    song_ids: npt.NDArray[np.int64]
+    anchor_frames: npt.NDArray[np.int64]
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryStats:
+    """Summary of a fingerprint library.
+
+    Attributes:
+        n_songs: Number of registered songs.
+        n_fingerprints: Number of stored landmark rows.
+        total_duration_s: Sum of song durations in seconds.
+        db_size_bytes: Database file size, or ``None`` for an in-memory database.
+        schema_version: Database schema version.
+        config_id: ``config_id`` of the fingerprint configuration the library was built with.
+    """
+
+    n_songs: int
+    n_fingerprints: int
+    total_duration_s: float
+    db_size_bytes: int | None
+    schema_version: int
+    config_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class RecognitionLogEntry:
+    """One row of the ``recognition_log`` table (schema v2, docs/06 section 8).
+
+    Fields mirror the table columns. ``id`` is last because it has a default: it is
+    ``None`` for an entry about to be appended and set when read back.
+
+    Attributes:
+        queried_at: ISO-8601 UTC timestamp.
+        query_label: File *name* of the query, never a path; may be ``None``.
+        query_duration_s: Query duration in seconds.
+        status: A :class:`MatchStatus` value as a string.
+        song_id: Matched song id, or ``None`` (also after the song was removed).
+        votes: Votes of the best candidate, if any.
+        runner_up_votes: Votes of the second candidate, if any.
+        n_query_landmarks: Landmarks in the query fingerprint.
+        latency_ms: Total recognition latency in milliseconds.
+        id: Row id; ``None`` before the row is stored.
+    """
+
+    queried_at: str
+    query_label: str | None
+    query_duration_s: float
+    status: str
+    song_id: int | None
+    votes: int | None
+    runner_up_votes: int | None
+    n_query_landmarks: int
+    latency_ms: float
+    id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IntegrityCheck:
+    """Outcome of one database integrity check (docs/06 section 10).
+
+    Attributes:
+        name: Check name.
+        passed: Whether it passed.
+        detail: What was found, including offending ids on failure.
+    """
+
+    name: str
+    passed: bool
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class IntegrityReport:
+    """Outcome of ``verify_integrity``.
+
+    Attributes:
+        ok: ``True`` when every check passed.
+        checks: Every check in the order it ran.
+    """
+
+    ok: bool
+    checks: tuple[IntegrityCheck, ...]
+
+
+# ---------------------------------------------------------------------- results
+class MatchStatus(str, Enum):  # noqa: UP042  (docs/07 section 3 specifies `(str, Enum)`)
+    """Outcome class of an identification (docs/05 section 10.2)."""
+
+    STRONG_MATCH = "STRONG_MATCH"
+    WEAK_MATCH = "WEAK_MATCH"
+    NO_MATCH = "NO_MATCH"
+
+
+@dataclass(frozen=True, slots=True)
+class MatchCandidate:
+    """A ranked candidate song for a query.
+
+    Attributes:
+        song_id: Candidate song id.
+        title: Song title.
+        artist: Artist name.
+        votes: Windowed offset votes (docs/05 section 9.2).
+        unique_landmarks: Distinct query landmarks in the winning window.
+        offset_frames: Mode offset within the window, in frames.
+        offset_seconds: ``offset_frames * hop / fs``.
+        confidence_score: In ``[0, 1]``. A heuristic, **not a probability** (docs/05 section 10.3).
+    """
+
+    song_id: int
+    title: str
+    artist: str
+    votes: int
+    unique_landmarks: int
+    offset_frames: int
+    offset_seconds: float
+    confidence_score: float
+
+
+@dataclass(frozen=True, slots=True)
+class MatchDiagnostics:
+    """Why an identification came out as it did.
+
+    Attributes:
+        n_query_landmarks: Landmarks in the query fingerprint.
+        n_unique_query_hashes: Distinct hashes among them.
+        n_hash_hits: Rows returned by the index lookup.
+        n_candidate_songs: Songs with at least one hash hit.
+        best_votes: Votes of the best candidate.
+        runner_up_votes: Votes of the second candidate.
+        vote_ratio: ``best / max(runner_up, 1)``.
+        reason: One of ``"strong"``, ``"weak"``, ``"below_min_votes"``,
+            ``"ambiguous_candidates"``, ``"no_hash_hits"``, ``"insufficient_landmarks"``.
+        timings_ms: Stage name to milliseconds (keys listed in docs/07 section 9).
+    """
+
+    n_query_landmarks: int
+    n_unique_query_hashes: int
+    n_hash_hits: int
+    n_candidate_songs: int
+    best_votes: int
+    runner_up_votes: int
+    vote_ratio: float
+    reason: str
+    timings_ms: dict[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class RecognitionResult:
+    """The result of identifying one query.
+
+    Attributes:
+        status: Outcome class.
+        best: Best candidate; ``None`` if and only if ``status`` is ``NO_MATCH``.
+        candidates: Ranked candidates, at most ``top_k``; may be non-empty for ``NO_MATCH``.
+        diagnostics: Why the result came out as it did.
+        query_duration_s: Duration of the query audio in seconds.
+        config_id: ``config_id`` of the fingerprint configuration used.
+    """
+
+    status: MatchStatus
+    best: MatchCandidate | None
+    candidates: tuple[MatchCandidate, ...]
+    diagnostics: MatchDiagnostics
+    query_duration_s: float
+    config_id: str
+
+
+# -------------------------------------------------------------------- protocols
+class HashIndex(Protocol):
+    """Source of stored landmark rows, searched by hash (docs/07 section 5)."""
+
+    def lookup(self, hashes: npt.NDArray[np.int64]) -> HashHits:
+        """Return every stored row whose hash is in ``hashes``.
+
+        Duplicates in the argument are ignored. The result arrays have equal length and
+        are sorted by ``(hash, song_id, anchor_frame)``.
+
+        Args:
+            hashes: ``int64`` array of query hashes.
+
+        Returns:
+            The matching stored rows.
+        """
+        ...
+
+
+class SongCatalog(Protocol):
+    """Source of song metadata (docs/07 section 5)."""
+
+    def get_songs(self, song_ids: Sequence[int]) -> dict[int, Song]:
+        """Return the songs with the given ids.
+
+        Missing ids are simply absent from the result; no exception is raised.
+
+        Args:
+            song_ids: Song ids to fetch.
+
+        Returns:
+            Mapping of id to song.
+        """
+        ...

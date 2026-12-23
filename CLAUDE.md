@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack drafted in `docs/` (status: **Draft — pending Specification Freeze**). **No implementation exists yet.** Do not start Phase 01 until the owner has approved the specification freeze and your Phase 01 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §2).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phase 01 (foundation) is implemented and tested on branch `phase-01-foundation`, awaiting owner review and approval to commit.** Phases 02–13 do not exist yet. Do not start Phase 02 until the owner has approved Phase 01 and your Phase 02 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
