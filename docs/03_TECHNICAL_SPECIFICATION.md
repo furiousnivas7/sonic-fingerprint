@@ -53,7 +53,7 @@
 | ruff | `>=0.6` | `dev` |
 | mypy | `>=1.11` | `dev` |
 
-**Status of these bounds (Phase 01, OD-08 partly closed).** The lowest allowed versions of numpy, scipy, soundfile, matplotlib, and streamlit (with pytest 8.0.0 and pytest-cov 5.0.0) were installed in a throw-away environment on **Python 3.11.13, macOS arm64** (numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1 with libsndfile 1.2.0, matplotlib 3.8.0, streamlit 1.40.0) and the Phase 01 suite passed (205 tests); `MP3` was in `soundfile.available_formats()`. One bound was changed: scipy 1.11.0 is a **yanked** release on PyPI (reason given: "License Violation"), so the bound is `>=1.11.1`. **Limits of this check:** Phase 01 code calls almost nothing in these libraries, so it shows the lower bounds install and import together, not that later code behaves identically on them. Every phase that first uses a library function (`resample_poly` in 03, `maximum_filter` in 05, `soundfile` decoding in 02, Matplotlib in 04, Streamlit in 11) must re-run its tests in the lowest-version environment before closing OD-08. The dev-tool bounds (`ruff>=0.6`, `mypy>=1.11`) were **not** tested at their minimums; only the latest versions were used. On Python 3.12 the lowest installable scipy is 1.11.2 (first release with 3.12 wheels), so the lowest-version check must use Python 3.11.
+**Status of these bounds (Phase 01, OD-08 partly closed).** The lowest allowed versions of numpy, scipy, soundfile, matplotlib, and streamlit (with pytest 8.0.0 and pytest-cov 5.0.0) were installed in a throw-away environment on **Python 3.11.13, macOS arm64** (numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1 with libsndfile 1.2.0, matplotlib 3.8.0, streamlit 1.40.0) and the Phase 01 suite passed (205 tests); `MP3` was in `soundfile.available_formats()`. One bound was changed: scipy 1.11.0 is a **yanked** release on PyPI (reason given: "License Violation"), so the bound is `>=1.11.1`. **Limits of this check:** Phase 01 code calls almost nothing in these libraries, so it shows the lower bounds install and import together, not that later code behaves identically on them. Every phase that first uses a library function (`resample_poly` in 03, `maximum_filter` in 05, `soundfile` decoding in 02, Matplotlib in 04, Streamlit in 11) must re-run its tests in the lowest-version environment before closing OD-08. The dev-tool bounds (`ruff>=0.6`, `mypy>=1.11`) were **not** tested at their minimums; only the latest versions were used. On Python 3.12 the lowest installable scipy is 1.11.2 (first release with 3.12 wheels), so the lowest-version check must use Python 3.11. **Phase 02 (soundfile decoding):** the full suite (251 tests) passed on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and soundfile 0.12.1 (libsndfile 1.2.0), including MP3 writing and decoding and file-object input; no skips.
 
 ### 3.2 Versions observed during specification
 
@@ -190,6 +190,10 @@ extend-exclude = ["*.md"]              # ruff >= 0.17 would reformat code blocks
 [tool.mypy]
 strict = true
 python_version = "3.11"
+
+[[tool.mypy.overrides]]                # soundfile ships no type information (Phase 02)
+module = ["soundfile"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["sonic_fingerprint"]

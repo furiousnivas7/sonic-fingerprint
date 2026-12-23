@@ -89,8 +89,8 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | Phase | Title | Planned | Implemented | Tested & verified | Committed & pushed | Released |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | 00 | Specification & freeze | ✅ | ✅ (drafted) | ⬜ (owner review) | ⬜ | ⬜ |
-| 01 | Project foundation & architecture | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
-| 02 | Audio ingestion & validation | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ⬜ (committed `dd1fabc`, not pushed) | ⬜ |
+| 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
 | 03 | Audio preprocessing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 04 | FFT & spectrogram | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 05 | Frequency peak detection | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -103,7 +103,9 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | 12 | Testing, optimisation & reliability | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 13 | Documentation, release & publication | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 
-**Evidence.** *Phase 01:* 205 tests pass on Python 3.12.16 with the latest dependencies and on Python 3.11.13 with every dependency at its lowest allowed version; `ruff check`, `ruff format --check`, and `mypy --strict src` are clean; coverage 95 % (uncovered: the empty skeletons of later phases, the `__main__` guard, and the "package not installed" version fallback). Required tests T-ARCH-01…04 and T-CFG-01…06 pass, and mutation checks confirmed the architecture and parameter-pinning tests fail when the rules are broken. Not yet committed: awaiting owner approval ([03](03_TECHNICAL_SPECIFICATION.md) §3.1–§3.2 for versions).
+**Evidence.** *Phase 01:* 205 tests pass on Python 3.12.16 with the latest dependencies and on Python 3.11.13 with every dependency at its lowest allowed version; `ruff check`, `ruff format --check`, and `mypy --strict src` are clean; coverage 95 % (uncovered: the empty skeletons of later phases, the `__main__` guard, and the "package not installed" version fallback). Required tests T-ARCH-01…04 and T-CFG-01…06 pass, and mutation checks confirmed the architecture and parameter-pinning tests fail when the rules are broken. Committed locally as `dd1fabc` by the owner; not pushed ([03](03_TECHNICAL_SPECIFICATION.md) §3.1–§3.2 for versions).
+
+*Phase 02:* 251 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1 (libsndfile 1.2.0), with no skips: MP3 and OGG were available in both. `ruff`, `ruff format --check`, `mypy --strict src` clean; `audio/loader.py` coverage 100 %. Required tests T-AUD-01…22 pass, plus tests for WAVEX/RF64, unreadable files, read errors, the MP3 upgrade hint, non-seekable streams, and the header/decoded mismatch warning. Six mutation checks (drop the existence pre-check, decode before the duration check, drop the WAV aliases, leave samples writeable, skip the finite check, leak the full path into messages) were each caught. `experiments/demo_loader_errors.py` prints every error message; its output matches the [04](04_AUDIO_PROCESSING_SPEC.md) §9 templates. One test-construction error was found and fixed during the phase: T-AUD-04 first wrote *float* data, and libsndfile's WAV and FLAC encoders quantise floats differently, so the test now writes integer PCM.
 
 ## 4. Dependencies and ordering notes
 
@@ -156,7 +158,7 @@ Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.
 **Objective.** Load audio reliably and reject bad input with clear errors (FR-01, FR-02, FR-03).
 **Dependencies.** 01. **Specs.** [04](04_AUDIO_PROCESSING_SPEC.md) §2–§4, §9.
 
-**Tasks.** Implement `load_audio` per the algorithm in [04](04_AUDIO_PROCESSING_SPEC.md) §3.3 (path and `BinaryIO`; content sniffing; SHA-256; header-based duration checks; read-only float32 `(n, ch)`); error classification by stage; message templates; test fixtures that write WAV/FLAC/OGG/MP3 (MP3 via ffmpeg only if present, else skip); characterisation test for truncated files.
+**Tasks.** Implement `load_audio` per the algorithm in [04](04_AUDIO_PROCESSING_SPEC.md) §3.3 (path and `BinaryIO`; content sniffing; SHA-256; header-based duration checks; read-only float32 `(n, ch)`); error classification by stage; message templates; test fixtures that write WAV/FLAC/OGG/MP3 (MP3 written by soundfile when `MP3` is in `available_formats()`, else skip; ffmpeg is not needed); characterisation test for truncated files.
 **Deliverables.** `audio/loader.py`, tests.
 **Required tests.** T-AUD-01…22.
 **Acceptance criteria.**

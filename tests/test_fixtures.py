@@ -45,6 +45,34 @@ def test_write_wav_supports_stereo(tone, write_wav, tmp_path: Path) -> None:  # 
     assert sf.info(path).channels == 2
 
 
+MP3_AVAILABLE = "MP3" in sf.available_formats()
+
+
+@pytest.mark.parametrize(
+    ("fmt", "subtype"),
+    [
+        ("WAV", "PCM_16"),
+        ("WAVEX", "PCM_24"),
+        ("RF64", "PCM_16"),
+        ("FLAC", "PCM_16"),
+        ("OGG", "VORBIS"),
+        ("AIFF", "PCM_16"),
+        pytest.param(
+            "MP3",
+            "MPEG_LAYER_III",
+            marks=pytest.mark.skipif(not MP3_AVAILABLE, reason="libsndfile lacks MP3"),
+        ),
+    ],
+)
+def test_write_audio_writes_the_requested_container(  # type: ignore[no-untyped-def]
+    tone, write_audio, tmp_path: Path, fmt: str, subtype: str
+) -> None:
+    """``write_audio`` picks the container from ``format``, whatever the extension."""
+    path = write_audio(tmp_path, tone(440.0, 0.25), name="clip.bin", format=fmt, subtype=subtype)
+    info = sf.info(path)
+    assert (info.format, info.subtype) == (fmt, subtype)
+
+
 def test_engine_config_fixture_provides_the_defaults(engine_config) -> None:  # type: ignore[no-untyped-def]
     """The ``engine_config`` fixture is the default ``EngineConfig``."""
     assert engine_config.fingerprint.config_id

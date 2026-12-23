@@ -1,8 +1,8 @@
 """Sonic Fingerprint: an audio identification engine built on landmark fingerprinting.
 
-The public API is the set of names re-exported here (docs/07 section 9.1). Phase 01
-exports the configuration, data types, and exceptions; ``Recognizer``, ``load_audio`` and
-``FingerprintGenerator`` are added to this list by the phases that implement them.
+The public API is the set of names re-exported here (docs/07 section 9.1): the
+configuration, data types, exceptions, and ``load_audio`` (Phase 02). ``Recognizer`` and
+``FingerprintGenerator`` are added by the phases that implement them.
 
 Importing this package is cheap and never imports ``matplotlib`` or ``streamlit``
 (tests T-ARCH-01 and T-ARCH-02).
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
+from sonic_fingerprint.audio.loader import load_audio
 from sonic_fingerprint.config import (
     AudioConfig,
     EngineConfig,
@@ -91,5 +92,6 @@ __all__ = [
     "SonicFingerprintError",
     "UnsupportedFormatError",
     "__version__",
+    "load_audio",
     "load_config",
 ]
