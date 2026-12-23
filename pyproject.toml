@@ -51,10 +51,15 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "PLR2004"]
 "src/sonic_fingerprint/main.py" = ["T20"]
+"experiments/**" = ["T20"]             # demo/experiment scripts report to stdout (docs/10 section 3)
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
+
+[[tool.mypy.overrides]]                # soundfile ships no type information (docs/10 section 3)
+module = ["soundfile"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["sonic_fingerprint"]

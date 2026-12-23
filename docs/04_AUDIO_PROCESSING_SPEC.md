@@ -48,12 +48,12 @@ Full definitions in [07](07_API_AND_MODULE_CONTRACTS.md) §3. Summary:
 
 | Format | libsndfile format name | Support |
 |---|---|---|
-| WAV | `WAV` | always |
+| WAV | `WAV`, `WAVEX`, `RF64` | always. `WAVEX` (WAVE_FORMAT_EXTENSIBLE, common from DAWs and recorders) and `RF64` are WAV variants; they are accepted and reported as `"WAV"` |
 | FLAC | `FLAC` | always |
 | OGG/Vorbis | `OGG` | always |
 | MP3 | `MP3` | when `soundfile.available_formats()` contains `MP3` (libsndfile ≥ 1.1.0); otherwise `UnsupportedFormatError` with an upgrade hint |
 
-Other libsndfile formats (AIFF, CAF, …) are **not** advertised. They are rejected with `UnsupportedFormatError` even when decodable, so the supported set stays testable. The accepted set is the constant `SUPPORTED_FORMATS = frozenset({"WAV", "FLAC", "OGG", "MP3"})`.
+Other libsndfile formats (AIFF, CAF, …) are **not** advertised. They are rejected with `UnsupportedFormatError` even when decodable, so the supported set stays testable. The accepted set is the constant `SUPPORTED_FORMATS = frozenset({"WAV", "FLAC", "OGG", "MP3"})`. Before the check, the libsndfile names of WAV variants are normalised (`FORMAT_ALIASES = {"WAVEX": "WAV", "RF64": "WAV"}`), so `AudioMetadata.format` is always one of the four supported names; `AudioMetadata.subtype` keeps the encoding as reported. (Phase 02 finding: without the aliases, ordinary WAVE_FORMAT_EXTENSIBLE files were rejected as unsupported.)
 
 **No FFmpeg.** The engine decodes with SoundFile only ([11](11_ARCHITECTURE_DECISIONS.md) ADR-016).
 
@@ -76,14 +76,17 @@ load_audio(source, config) -> AudioData
        if not p.is_file():                    raise AudioFileNotFoundError(p)
        size = p.stat().st_size
        if size == 0:                          raise EmptyAudioError("file is empty (0 bytes)")
-       fh = open(p, "rb")
+       try:    fh = open(p, "rb")
+       except OSError:                        raise AudioFileNotFoundError(p)   # exists but unreadable (§9)
      else:  # seekable binary file object
        fh = source; fh.seek(0, SEEK_END); size = fh.tell(); fh.seek(0)
        if size == 0:                          raise EmptyAudioError("input is empty (0 bytes)")
   2. content_sha256 = streaming SHA-256 of fh in 1 MiB chunks; fh.seek(0)
+     (an OSError while reading, e.g. an I/O error or an evicted cloud file: AudioFileNotFoundError, "cannot be read")
   3. try:    info = soundfile.info(fh)
      except soundfile.LibsndfileError:        raise UnsupportedFormatError("not a recognised audio file")
-  4. if info.format not in SUPPORTED_FORMATS: raise UnsupportedFormatError(f"{info.format} is not supported")
+  4. fmt = FORMAT_ALIASES.get(info.format, info.format)
+     if fmt not in SUPPORTED_FORMATS:         raise UnsupportedFormatError(f"{info.format} is not supported")
   5. if info.frames == 0:                     raise EmptyAudioError("audio contains zero samples")
   6. duration = info.frames / info.samplerate
      if duration < config.min_duration_s:     raise AudioTooShortError(duration, minimum)
@@ -100,6 +103,8 @@ load_audio(source, config) -> AudioData
 
 Notes:
 
+- **Messages.** The strings in the pseudocode describe the condition; the message a user sees is always the §9 template for that exception. The pseudocode reason fills only the `{reason}` slot of `CorruptAudioError`.
+- **Metadata counts** (`n_samples`, `duration_s`) come from the decoded array (step 8), which is what the caller receives; the header count is used only for the pre-decode checks of steps 5–6.
 - **Duration is checked from the header before decoding** (step 6) so an over-long file is rejected without allocating its samples.
 - **Silence is not checked here.** `SilentAudioError` is raised by preprocessing (§7), which computes the peak anyway.
 - **Truncation.** Observed: a WAV cut to 20 kB of a 264 kB file loads without error as a *shorter* file (`info.frames` already reflects the truncation). A truncated file is therefore indistinguishable from a short file; the minimum-duration check is the only guard. This is a recorded limitation (characterisation test `T-AUD-21`), not a defect.
@@ -116,6 +121,7 @@ Notes:
 | Rule | Condition | Exception | Where |
 |---|---|---|---|
 | File exists | `is_file()` | `AudioFileNotFoundError` | A.1 |
+| File readable | `open(p, "rb")` succeeds | `AudioFileNotFoundError` | A.1 |
 | Not empty (bytes) | `size > 0` | `EmptyAudioError` | A.1 |
 | Recognised container | `soundfile.info` succeeds | `UnsupportedFormatError` | A.3 |
 | Supported format | `info.format ∈ SUPPORTED_FORMATS` | `UnsupportedFormatError` | A.4 |
@@ -197,6 +203,7 @@ Filtering "should be evaluated rather than applied blindly" (project blueprint):
 | Exception | Condition | Message template |
 |---|---|---|
 | `AudioFileNotFoundError` | path missing or not a regular file | `Audio file not found: {name}` |
+| `AudioFileNotFoundError` | file exists but cannot be opened (e.g. permission denied) | `Audio file cannot be read: {name}.` |
 | `EmptyAudioError` | 0 bytes, or 0 decoded samples | `{name} is empty (no audio samples).` |
 | `UnsupportedFormatError` | not recognised, or format ∉ supported set | `{name} is not a supported audio file. Supported formats: WAV, FLAC, OGG, MP3.` (+ `MP3 decoding needs libsndfile ≥ 1.1; upgrade soundfile.` when applicable) |
 | `CorruptAudioError` | decode failure, NaN/Inf | `{name} could not be decoded: {reason}.` |
