@@ -23,6 +23,9 @@ sonic-fingerprint = "sonic_fingerprint.main:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+sonic_fingerprint = ["py.typed"]       # PEP 561 marker: type checkers read the package's hints
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
@@ -57,8 +60,8 @@ convention = "google"
 strict = true
 python_version = "3.11"
 
-[[tool.mypy.overrides]]                # soundfile ships no type information (docs/10 section 3)
-module = ["soundfile"]
+[[tool.mypy.overrides]]                # these ship no type information (docs/10 section 3)
+module = ["soundfile", "scipy", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]
