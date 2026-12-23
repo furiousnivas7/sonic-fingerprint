@@ -21,7 +21,7 @@
 | 2. **Plan** | implementer | Inspect the repo; post a short plan: files to create/change, tests to write, specs relied on, risks. **Wait for owner approval before coding.** |
 | 3. **Implement** | implementer | Small, reviewable changes on a branch `phase-NN-<slug>`. Tests first or alongside. |
 | 4. **Verify** | implementer, then owner | Run the required tests and the full local gate ([03](03_TECHNICAL_SPECIFICATION.md) §6.2). Show real output. Demonstrate each acceptance criterion. |
-| 5. **Commit and push** | owner approves | Only verified changes; reviewed diff; meaningful message. Never commit or push without approval. |
+| 5. **Commit and push** | owner approves | Only verified changes; reviewed diff; meaningful messages. The implementer hands over **five commits per phase** ([10](10_CODING_STANDARDS.md) §11), each verified green on its own. Never commit or push without approval. |
 
 ### 1.2 The five statuses
 
