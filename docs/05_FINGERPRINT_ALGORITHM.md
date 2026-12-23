@@ -64,7 +64,7 @@ For real `x`, `X[N−b] = conj(X[b])`, so only `b = 0 … N/2` is kept (`numpy.f
 $$X_k[b] = \sum_{n=0}^{N-1} w[n]\,x[kH + n]\,e^{-j 2\pi b n / N}, \qquad k = 0,\dots,K-1.$$
 
 - Frames are taken at sample positions `kH`. **No padding**: only complete frames are used, so `K = 1 + ⌊(L − N)/H⌋` and the trailing `< H` samples that do not complete a frame are dropped.
-- If `L < N` the function raises `SignalTooShortError`. (Cannot occur for validated audio: the minimum duration of 1 s is 11 025 samples.)
+- If `L < N` the function raises `SignalTooShortError` with the message `signal has {L} samples; one STFT frame needs n_fft = {N}.` (Cannot occur for validated audio: the minimum duration of 1 s is 11 025 samples.)
 
 ### 3.3 Window
 
@@ -76,6 +76,8 @@ $$w[n] = \tfrac12\left(1 - \cos\frac{2\pi n}{N}\right), \qquad n = 0,\dots,N-1$$
 
 **Oracle for tests.** `scipy.signal.stft(x, fs, window="hann", nperseg=N, noverlap=N−H, nfft=N, detrend=False, return_onesided=True, boundary=None, padded=False, scaling="spectrum")` divides by `Σw`; hence `|X_ours| ≈ |X_scipy|·Σw`. The test asserts this to a relative tolerance of `1e-4` (float32 storage) and **the implementer must confirm the constant empirically** against the installed SciPy rather than trusting this sentence. A second test compares one frame against a naive `O(N²)` evaluation of §3.1.
 
+*Confirmed (Phase 04, scipy 1.18.1 and 1.11.1):* `Σw = 512` for `N = 1024`, and `|X_ours| / (|X_scipy|·Σw)` lies within 4·10⁻⁵ of 1 on every cell above 10⁻³ of the maximum. SciPy computes in `complex64` for `float32` input, so on a pure tone most cells are near-zero rounding noise where a relative tolerance alone fails (200 265 of 219 051 cells). The test therefore uses `rtol = 1e-4` **plus** `atol = 1e-6 · max|X|`. The naive DFT agrees within 4.7·10⁻⁷ against a peak of 10.1.
+
 ### 3.4 Block-wise computation (memory bound)
 
 Never materialise all windowed frames at once. Process `FRAMES_PER_BLOCK = 2048` frames at a time:
@@ -86,12 +88,14 @@ def compute_magnitude(x, n_fft, hop, window):               # x: 1-D float32
     mag = np.empty((n_fft // 2 + 1, K), dtype=np.float32)
     view = sliding_window_view(x, n_fft)[::hop]               # (K', n_fft) strided view, no copy
     for k0 in range(0, K, FRAMES_PER_BLOCK):
-        blk = view[k0:min(k0 + FRAMES_PER_BLOCK, K)] * window  # temporary (block, n_fft)
+        blk = view[k0:min(k0 + FRAMES_PER_BLOCK, K)] * window  # float64 (window is float64), (block, n_fft)
         mag[:, k0:k0 + len(blk)] = np.abs(np.fft.rfft(blk, axis=1)).T
     return mag
 ```
 
 Each frame is independent, so the result must be **bit-identical for any block size** (test `T-STFT-09`). `FRAMES_PER_BLOCK` is a constant, not a fingerprint parameter.
+
+**Precision: compute in `float64`, store `float32`.** The windowed frames and the FFT are `float64`/`complex128`; only the magnitude is stored as `float32`. This makes the stored values independent of the NumPy version: NumPy 1.x upcasts a `float32` FFT input to `complex128`, while NumPy 2.x computes it in `complex64`. Measured (Phase 04): with `float64` maths the magnitudes, and `compute_spectrogram` output, are bit-identical on NumPy 2.5.5 and 1.26.0 (0 of 660 744 cells differ for 30 s); with `float32` maths 39 % of cells differ. The cost is about 34 MB of temporaries per 2 048-frame block. The magnitude of a 600 s input (25 836 frames) takes about 0.1 s on the development machine.
 
 ### 3.5 Log magnitude, relative to the maximum
 
@@ -99,7 +103,8 @@ $$S[b,k] = 20\log_{10}\!\big(|X_k[b]| + \varepsilon\big) \;-\; \max_{b',k'} 20\l
 
 - `max S = 0` exactly (one cell is the reference); every other cell is `< 0` dB or equal.
 - **Gain invariance:** multiplying the signal by `g > 0` multiplies every `|X|` by `g`; away from `ε` this adds `20 log10 g` to every term and the subtracted maximum cancels it. Therefore `S` — and everything derived from it — is unchanged. This is a required property (`T-STFT-10`, `T-FP-12`).
-- `S` is stored as `float32`.
+- `S` is computed in `float64` and stored as `float32`; the subtraction happens before the cast, so the maximum is still exactly `0.0`.
+- **Testing gain invariance.** A power-of-two gain scales `float32` samples exactly, and every cell then agrees within 10⁻⁵ dB. Any other gain re-rounds every input sample; that rounding noise lies about 144 dB below the signal and moves only the deepest cells (measured: none above −71.9 dB, at most 1.2·10⁻³ dB). `T-STFT-10` therefore checks power-of-two gains on every cell, and other gains on cells within 60 dB of the maximum, which is 10 dB below the peak floor (P-08).
 
 ### 3.6 Time–frequency resolution (why 1024 / 256)
 

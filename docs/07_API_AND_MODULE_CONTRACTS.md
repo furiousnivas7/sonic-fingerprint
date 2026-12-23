@@ -418,7 +418,7 @@ Rules: errors → one line on **stderr** (`error: <message>`), never a traceback
 
 ## 11. Visualisation contract (`visualization/plots.py`)
 
-All functions import matplotlib lazily and return the `Axes` they drew on.
+All functions import matplotlib lazily and return the `Axes` they drew on. Given `ax=None`, they draw on a new `matplotlib.figure.Figure` created **without `pyplot`**, so no global figure state accumulates in a long-running process (the dashboard) and no GUI backend is needed. They never show or save a figure.
 
 ```python
 def plot_waveform(audio: PreparedAudio | AudioData, ax: "Axes | None" = None) -> "Axes": ...
