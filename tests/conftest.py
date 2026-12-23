@@ -23,6 +23,7 @@ TEST_SAMPLE_RATE = 11025
 
 ToneFactory = Callable[..., npt.NDArray[np.float32]]
 WavWriter = Callable[..., Path]
+AudioWriter = Callable[..., Path]
 
 
 def make_tone(
@@ -69,6 +70,43 @@ def write_wav_file(
     path = directory / name
     sf.write(path, samples, sample_rate, subtype=subtype)
     return path
+
+
+def write_audio_file(
+    directory: Path,
+    samples: npt.NDArray[np.float32],
+    sample_rate: int = TEST_SAMPLE_RATE,
+    *,
+    name: str,
+    format: str,  # libsndfile's own term; mirrors soundfile.write
+    subtype: str | None = None,
+) -> Path:
+    """Write ``samples`` in any libsndfile container and return its path.
+
+    The container is chosen by ``format``, never by the file extension, so tests can
+    write, for example, a WAV file named ``.txt``.
+
+    Args:
+        directory: Existing directory to write into (normally ``tmp_path``).
+        samples: Array of shape ``(n,)`` or ``(n, channels)``.
+        sample_rate: Sampling rate in Hz.
+        name: File name, including any (possibly misleading) extension.
+        format: libsndfile major format: ``"WAV"``, ``"WAVEX"``, ``"RF64"``, ``"FLAC"``,
+            ``"OGG"``, ``"MP3"``, ``"AIFF"``, ...
+        subtype: libsndfile subtype; the format's default when ``None``.
+
+    Returns:
+        The path of the written file.
+    """
+    path = directory / name
+    sf.write(path, samples, sample_rate, format=format, subtype=subtype)
+    return path
+
+
+@pytest.fixture
+def write_audio() -> AudioWriter:
+    """Provide :func:`write_audio_file`; see its signature for the arguments."""
+    return write_audio_file
 
 
 @pytest.fixture
