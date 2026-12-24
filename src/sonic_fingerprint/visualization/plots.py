@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from sonic_fingerprint.models import AudioData, PreparedAudio, Spectrogram
+from sonic_fingerprint.models import AudioData, PeakSet, PreparedAudio, Spectrogram
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -28,6 +28,10 @@ DEFAULT_DB_RANGE = 80.0
 # Presentation only; these change no computed value.
 _WAVEFORM_LINE_WIDTH = 0.5
 _TIME_LABEL = "Time (s)"
+_FREQUENCY_LABEL = "Frequency (Hz)"
+_PEAK_MARKER = "x"
+_PEAK_MARKER_SIZE = 4.0
+_PEAK_COLOUR = "red"  # stands out against the default colour map at every level
 
 
 def plot_waveform(audio: PreparedAudio | AudioData, ax: Axes | None = None) -> Axes:
@@ -79,19 +83,11 @@ def plot_spectrogram(
         dB relative to the spectrogram's maximum.
     """
     axes = _axes_or_new(ax)
-    half_bin_hz = spec.sample_rate / spec.n_fft / 2.0
-    half_hop_s = spec.hop_length / spec.sample_rate / 2.0
-    extent = (
-        float(spec.times_s[0]) - half_hop_s,
-        float(spec.times_s[-1]) + half_hop_s,
-        float(spec.frequencies_hz[0]) - half_bin_hz,
-        float(spec.frequencies_hz[-1]) + half_bin_hz,
-    )
     image = axes.imshow(
         spec.db,
         origin="lower",
         aspect="auto",
-        extent=extent,
+        extent=_spectrogram_extent(spec),
         vmin=-db_range,
         vmax=0.0,
         interpolation="nearest",
@@ -99,8 +95,52 @@ def plot_spectrogram(
     colour_bar = axes.figure.colorbar(image, ax=axes)
     colour_bar.set_label("Level (dB relative to maximum)")
     axes.set_xlabel(_TIME_LABEL)
-    axes.set_ylabel("Frequency (Hz)")
+    axes.set_ylabel(_FREQUENCY_LABEL)
     return axes
+
+
+def plot_peaks(spec: Spectrogram, peaks: PeakSet, ax: Axes | None = None) -> Axes:
+    """Mark each peak at its frame-centre time and bin frequency.
+
+    Draws markers only, so it can overlay :func:`plot_spectrogram` on the same ``Axes``;
+    the limits are set to the spectrogram's extent either way.
+
+    Args:
+        spec: The spectrogram the peaks were detected in; supplies the axes.
+        peaks: The peaks to mark.
+        ax: The ``Axes`` to draw on; a new figure is created when ``None``.
+
+    Returns:
+        The ``Axes`` drawn on, with one marker per peak, time in seconds, and frequency
+        in Hz.
+    """
+    axes = _axes_or_new(ax)
+    axes.plot(
+        spec.times_s[peaks.frames],
+        spec.frequencies_hz[peaks.bins],
+        linestyle="none",
+        marker=_PEAK_MARKER,
+        markersize=_PEAK_MARKER_SIZE,
+        color=_PEAK_COLOUR,
+    )
+    left, right, bottom, top = _spectrogram_extent(spec)
+    axes.set_xlim(left, right)
+    axes.set_ylim(bottom, top)
+    axes.set_xlabel(_TIME_LABEL)
+    axes.set_ylabel(_FREQUENCY_LABEL)
+    return axes
+
+
+def _spectrogram_extent(spec: Spectrogram) -> tuple[float, float, float, float]:
+    """Return ``(left, right, bottom, top)``: half a hop and half a bin beyond the axes."""
+    half_bin_hz = spec.sample_rate / spec.n_fft / 2.0
+    half_hop_s = spec.hop_length / spec.sample_rate / 2.0
+    return (
+        float(spec.times_s[0]) - half_hop_s,
+        float(spec.times_s[-1]) + half_hop_s,
+        float(spec.frequencies_hz[0]) - half_bin_hz,
+        float(spec.frequencies_hz[-1]) + half_bin_hz,
+    )
 
 
 def _axes_or_new(ax: Axes | None) -> Axes:
