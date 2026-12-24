@@ -272,12 +272,12 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-STFT-02 | Output shape `(N/2+1, K)`, dtype float32 | 04 |
 | T-STFT-03 | Sine at `f` peaks at bin `round(f·N/fs)` (several `f`) | 04 |
 | T-STFT-04 | Two tones → two maxima at the expected bins | 04 |
-| T-STFT-05 | Matches `scipy.signal.stft` × `Σw` within rtol 1e-4 (constant confirmed empirically) | 04 |
+| T-STFT-05 | Matches `scipy.signal.stft` × `Σw` within rtol 1e-4 plus atol 1e-6·max (constant confirmed empirically; [05](05_FINGERPRINT_ALGORITHM.md) §3.3) | 04 |
 | T-STFT-06 | One frame equals a naive `O(N²)` DFT | 04 |
 | T-STFT-07 | Impulse → flat magnitude spectrum | 04 |
 | T-STFT-08 | `L < N` → `SignalTooShortError` | 04 |
 | T-STFT-09 | Result bit-identical for block sizes 1, 7, 2048 | 04 |
-| T-STFT-10 | dB output: `max == 0`; gain-scaled input gives identical dB (tolerance 1e-4 dB) | 04 |
+| T-STFT-10 | dB output: `max == 0`; gain-scaled input gives identical dB (tolerance 1e-4 dB): every cell for power-of-two gains, cells within 60 dB of the maximum for other gains ([05](05_FINGERPRINT_ALGORITHM.md) §3.5) | 04 |
 | T-STFT-11 | `frequencies_hz` and `times_s` (centre times) correct | 04 |
 | T-STFT-12 | Deterministic across repeated calls | 04 |
 | T-STFT-13 | Near-silent input gives finite dB (no NaN/Inf) | 04 |
