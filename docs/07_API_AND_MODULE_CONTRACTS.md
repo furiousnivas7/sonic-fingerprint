@@ -5,7 +5,7 @@
 | **Document ID** | SF-07 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | [02](02_SYSTEM_ARCHITECTURE.md), [03](03_TECHNICAL_SPECIFICATION.md), [04](04_AUDIO_PROCESSING_SPEC.md), [05](05_FINGERPRINT_ALGORITHM.md), [06](06_DATABASE_DESIGN.md) |
 | **Defines** | Exceptions, shared data types, function and class signatures, preconditions, postconditions |
 
@@ -111,7 +111,9 @@ class PeakSet:
     # invariants: equal length; sorted by (frames, bins); unique (frame, bin)
     def __len__(self) -> int: ...
     def to_records(self, spec: Spectrogram) -> list[dict[str, float]]:
-        """[{"time": s, "frequency": Hz, "magnitude": linear in (0,1]}, ...] — illustrative/export form."""
+        """[{"time": s, "frequency": Hz, "magnitude": linear in (0,1]}, ...] — illustrative/export form.
+        In peak order; time = spec.times_s[frame] (frame centre), frequency = spec.frequencies_hz[bin],
+        magnitude = 10 ** (magnitudes_db / 20); Python floats. `spec` must be the one the peaks came from."""
 
 # ---------- fingerprint ----------
 @dataclass(frozen=True, slots=True)
@@ -257,6 +259,8 @@ def detect_peaks(spec: Spectrogram, config: FingerprintConfig) -> PeakSet:
     at most max_peaks_per_second per 1-s block; deterministic."""
 ```
 
+Arrays are `int32`, `int32`, `float32` and read-only. With no in-band cell above the floor the result is an empty `PeakSet` (no exception). `config` must be the configuration `spec` was computed with.
+
 ### 4.5 `fingerprint/hashing.py`
 
 ```python
@@ -272,6 +276,17 @@ def generate_landmarks(peaks: PeakSet, config: FingerprintConfig) -> tuple[npt.N
 ```
 
 `pack_hash`/`unpack_hash` accept Python ints; a vectorised `pack_hashes(f1: NDArray, f2: NDArray, dt: NDArray, config) -> NDArray[np.uint32]` exists for the generator and must agree element-wise with `pack_hash` (test `T-FP-02`).
+
+### 4.6 `evaluation/synthetic.py` (test support, not a pipeline stage)
+
+```python
+def make_song(seed: int, duration_s: float, sample_rate: int) -> npt.NDArray[np.float32]:
+    """08 §6.6. A new mono float32 array of shape (round(duration_s * sample_rate),), finite, peak 0.9.
+    Equal arguments give bit-identical output; the same seed gives the same notes at every sample rate.
+    Raises ValueError if duration_s is not finite and > 0, sample_rate < 1, or there would be no samples."""
+```
+
+Synthetic songs validate correctness and plumbing only; no claim about real music may rest on them ([08](08_TESTING_AND_EVALUATION.md) §1).
 
 ## 5. Protocols (`models.py` or `matching/protocols.py`)
 
@@ -423,7 +438,9 @@ All functions import matplotlib lazily and return the `Axes` they drew on. Given
 ```python
 def plot_waveform(audio: PreparedAudio | AudioData, ax: "Axes | None" = None) -> "Axes": ...
 def plot_spectrogram(spec: Spectrogram, ax: "Axes | None" = None, *, db_range: float = 80.0) -> "Axes": ...
-def plot_peaks(spec: Spectrogram, peaks: PeakSet, ax: "Axes | None" = None) -> "Axes": ...
+def plot_peaks(spec: Spectrogram, peaks: PeakSet, ax: "Axes | None" = None) -> "Axes":
+    """Markers only: one per peak at (times_s[frame], frequencies_hz[bin]), so it can overlay
+    plot_spectrogram on the same Axes. Sets the limits to the spectrogram image's extent."""
 def plot_landmarks(spec: Spectrogram, peaks: PeakSet, fingerprint: Fingerprint, config: FingerprintConfig,
                    ax: "Axes | None" = None, *, max_landmarks: int = 200) -> "Axes":
     """Draws anchor→target segments reconstructed with unpack_hash + anchor_frames (no extra storage)."""
