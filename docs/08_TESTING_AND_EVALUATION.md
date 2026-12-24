@@ -5,7 +5,7 @@
 | **Document ID** | SF-08 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | [01](01_PROJECT_REQUIREMENTS.md), [05](05_FINGERPRINT_ALGORITHM.md), [07](07_API_AND_MODULE_CONTRACTS.md) |
 | **Defines** | How we prove Sonic Fingerprint is correct (tests) and how well it works (evaluation) |
 
@@ -153,7 +153,21 @@ Queries are specified in a seeded manifest, **generated on the fly, never stored
 
 ### 6.6 Synthetic corpus (CI and unit tests)
 
-`evaluation.synthetic.make_song(seed, duration_s, sample_rate)` produces deterministic music-like audio (random notes with harmonics, decays, light noise). It validates *correctness* and the pipeline plumbing. It is not used for any accuracy claim about real music.
+`evaluation.synthetic.make_song(seed, duration_s, sample_rate)` produces deterministic music-like audio (random notes with harmonics, decays, light noise). It validates *correctness* and the pipeline plumbing. It is not used for any accuracy claim about real music. Contract: [07](07_API_AND_MODULE_CONTRACTS.md) §4.6. Delivered in Phase 05 (moved forward from Phase 06, where it was first planned), because peak-detection tests need music-like input.
+
+Design (module constants in `synthetic.py`; they shape the test signal only and are not fingerprint parameters, so they have no entry in [05](05_FINGERPRINT_ALGORITHM.md) §12):
+
+| Element | Choice |
+|---|---|
+| Notes | Onset gaps uniform 0.1–0.4 s; lengths uniform 0.15–0.6 s, so notes often overlap |
+| Pitch | MIDI 45–84 uniform (A2 110 Hz to C6 1 047 Hz), equal temperament from A4 = 440 Hz |
+| Partials | 4 harmonics; harmonic `h` has amplitude `uniform(0.3, 1) / h` and a random phase |
+| Envelope | 5 ms linear attack, then exponential decay with time constant 0.4 × the note length |
+| Noise | White, −40 dB relative to a unit-amplitude sine |
+| Level | Peak-normalised to 0.9 |
+| Sample rate | All random draws are made even for harmonics above the Nyquist frequency, so the same seed gives the same notes at every rate |
+
+Measured with the candidate parameters: 8.7 peaks/s (five seeds × 30 s; [05](05_FINGERPRINT_ALGORITHM.md) §5.3). The Appendix A prototype used a different, discarded generator (17.0 peaks/s), so numbers from that appendix do not carry over.
 
 ### 6.7 Storage location
 
@@ -294,8 +308,8 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-PK-06 | `max_peaks_per_second` enforced per 1-s block; ties resolved by `(frame, bin)` | 05 |
 | T-PK-07 | Flat spectrogram → at most the cap, deterministic | 05 |
 | T-PK-08 | Sorted and unique by `(frame, bin)`; coordinates in range | 05 |
-| T-PK-09 | Seeded white noise: peak density ≤ 1.3 × the `1/(p·q)` bound (statistical sanity) | 05 |
-| T-PK-10 | Gain invariance (identical `PeakSet`) | 05 |
+| T-PK-09 | Seeded white noise: peak density ≤ 1.3 × the `1/(p·q)` bound (statistical sanity); the test also requires ≥ 0.7 ×, which catches a neighbourhood larger than configured | 05 |
+| T-PK-10 | Gain invariance: identical `frames` and `bins`; `magnitudes_db` within 10⁻⁴ dB ([05](05_FINGERPRINT_ALGORITHM.md) §5.5 notes) | 05 |
 | T-PK-11 | Deterministic across calls | 05 |
 | T-PK-12 | Peaks at the first/last frames and band edges are detected | 05 |
 | T-PK-13 | Even neighbourhood size → `ConfigurationError` | 05 |
@@ -385,6 +399,11 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-EV-11 | Latency percentile helper | 10 |
 | T-EV-12 | Linear-scan baseline equals indexed lookup on a built library | 10 |
 | T-EV-13 | `speed_change` length scaling | 10 |
+| T-EV-14 | `make_song`: equal arguments give bit-identical output; different seeds differ | 05 |
+| T-EV-15 | `make_song`: shape `(round(duration_s·fs),)`, `float32`, finite, peak 0.9, a new array per call | 05 |
+| T-EV-16 | `make_song`: same notes at every sample rate (4 410 Hz direct vs 22 050 Hz band-limited: median spectrogram difference < 1 dB) | 05 |
+| T-EV-17 | `make_song`: invalid duration or sample rate → `ValueError` | 05 |
+| T-EV-18 | `make_song`: music-like (energy in the note range; many distinct loudest bins over time) | 05 |
 
 ### 9.10 Visualisation (`tests/visualization/test_plots.py`) — FR-19
 

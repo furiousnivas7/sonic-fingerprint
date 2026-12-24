@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–02 are merged into `main`. Phase 03 (`preprocess_audio`) is committed on `phase-03-audio-preprocessing`, not yet pushed. Phase 04 (`compute_spectrogram`, waveform/spectrogram plots) is implemented and tested on `phase-04-fft-spectrogram`, awaiting owner review.** Phases 05–13 do not exist yet. Do not start Phase 05 until the owner has approved Phase 04 and your Phase 05 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phase 04 (`compute_spectrogram`, waveform/spectrogram plots) is committed on `phase-04-fft-spectrogram`, not yet pushed. Phase 05 (`detect_peaks`, `make_song`, `plot_peaks`) is implemented and tested on `phase-05-peak-detection`, awaiting owner review.** Phases 06–13 do not exist yet. Do not start Phase 06 until the owner has approved Phase 05 and your Phase 06 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 

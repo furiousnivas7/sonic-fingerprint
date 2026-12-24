@@ -1,4 +1,4 @@
-"""Tests for ``visualization.plots`` (docs/08 section 9, T-VIS-01..02; docs/07 section 11).
+"""Tests for ``visualization.plots`` (docs/08 section 9, T-VIS-01..03; docs/07 section 11).
 
 matplotlib is an optional dependency (extras ``viz``/``ui``); tests that draw are skipped,
 with a reason, when it is not installed. The lazy-import test needs no matplotlib.
@@ -16,7 +16,8 @@ import numpy.typing as npt
 import pytest
 
 from sonic_fingerprint.config import FingerprintConfig
-from sonic_fingerprint.models import PreparedAudio, Spectrogram
+from sonic_fingerprint.models import PeakSet, PreparedAudio, Spectrogram
+from sonic_fingerprint.signal_processing.peaks import detect_peaks
 from sonic_fingerprint.signal_processing.stft import compute_spectrogram
 from sonic_fingerprint.visualization import plots
 
@@ -161,6 +162,56 @@ def test_new_figures_bypass_pyplot(agg, tone) -> None:  # type: ignore[no-untype
     open_before = plt.get_fignums()
     plots.plot_waveform(_prepared(tone))
     assert plt.get_fignums() == open_before
+
+
+# ------------------------------------------------------------------- T-VIS-03
+@needs_matplotlib
+def test_t_vis_03_plot_peaks_draws_one_marker_per_peak(agg, tone) -> None:  # type: ignore[no-untyped-def]
+    """T-VIS-03: exactly ``len(peaks)`` markers, at frame-centre times and bin frequencies."""
+    spec = compute_spectrogram(_prepared(tone), FP)
+    peaks = detect_peaks(spec, FP)
+    assert len(peaks) > 0
+    axes = plots.plot_peaks(spec, peaks)
+    (line,) = axes.get_lines()
+    assert len(line.get_xdata()) == len(peaks)
+    np.testing.assert_array_equal(line.get_xdata(), spec.times_s[peaks.frames])
+    np.testing.assert_array_equal(line.get_ydata(), spec.frequencies_hz[peaks.bins])
+    assert line.get_linestyle() == "None"  # markers only, no connecting line
+    assert line.get_marker() == "x"
+    half_hop_s, half_bin_hz = FP.hop_length / FP.sample_rate / 2, FP.bin_hz / 2
+    assert axes.get_xlim() == pytest.approx(
+        (spec.times_s[0] - half_hop_s, spec.times_s[-1] + half_hop_s)
+    )
+    assert axes.get_ylim() == pytest.approx((-half_bin_hz, FP.sample_rate / 2 + half_bin_hz))
+    assert axes.get_xlabel() == "Time (s)"
+    assert axes.get_ylabel() == "Frequency (Hz)"
+    assert _png_bytes(axes).startswith(PNG_SIGNATURE)
+
+
+@needs_matplotlib
+def test_plot_peaks_overlays_a_spectrogram_with_the_same_limits(agg, tone) -> None:  # type: ignore[no-untyped-def]
+    """Drawn over ``plot_spectrogram`` on one ``Axes``, the markers keep the image's limits."""
+    spec = compute_spectrogram(_prepared(tone), FP)
+    axes = plots.plot_spectrogram(spec)
+    assert plots.plot_peaks(spec, detect_peaks(spec, FP), ax=axes) is axes
+    (image,) = axes.get_images()
+    left, right, bottom, top = image.get_extent()
+    assert axes.get_xlim() == pytest.approx((left, right))
+    assert axes.get_ylim() == pytest.approx((bottom, top))
+    assert len(axes.get_lines()) == 1
+
+
+@needs_matplotlib
+def test_plot_peaks_with_no_peaks_draws_no_markers(agg, tone) -> None:  # type: ignore[no-untyped-def]
+    """An empty ``PeakSet`` is drawn as an empty marker set, without error."""
+    spec = compute_spectrogram(_prepared(tone), FP)
+    empty = PeakSet(
+        frames=np.zeros(0, dtype=np.int32),
+        bins=np.zeros(0, dtype=np.int32),
+        magnitudes_db=np.zeros(0, dtype=np.float32),
+    )
+    (line,) = plots.plot_peaks(spec, empty).get_lines()
+    assert len(line.get_xdata()) == 0
 
 
 # ------------------------------------------------------------------- T-VIS-02

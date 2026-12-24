@@ -5,7 +5,7 @@
 | **Document ID** | SF-05 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | [01](01_PROJECT_REQUIREMENTS.md), [04](04_AUDIO_PROCESSING_SPEC.md) |
 | **Defines** | STFT, peak detection, landmark pairing, hash encoding, offset-voting matching, decision rule, parameter register, experiment plan |
 | **Delivered in** | Phases 04 (STFT), 05 (peaks), 06 (landmarks, hashes), 08 (matching), 09 (decision), 10 (experiments) |
@@ -148,15 +148,27 @@ Why local maxima over a *large* neighbourhood: a local maximum of a rectangle `p
 
 `S' == M` is true for *every* cell of an exactly flat region. Ties are **accepted**: all tied cells are peaks. In real audio exact float ties are vanishingly rare; the pathological case (a perfectly flat spectrogram) is bounded by the density cap (§5.3) and is covered by test `T-PK-07`.
 
+*Measured (Phase 05):* steady synthetic tones **do** tie. The bin of a 3 s, 1 kHz sine takes only 2 distinct `float32` values over its 126 frames, so all 41 of its peaks equal another cell of their neighbourhood. The synthetic songs of [08](08_TESTING_AND_EVALUATION.md) §6.6 (30 s) and seeded white noise give no tied peaks. Phase 06 should expect repeated landmarks along steady tones.
+
 ### 5.3 Density control
 
 Three independent controls, applied in this order:
 
-1. **Neighbourhood size** `(p, q)` — structural upper bound on density. For an i.i.d. random field the expected fraction of local maxima is `1/(p·q)`; for the candidate (`21 × 41`) and the cropped band (460 bins × 43.07 frames/s) that is ≈ **23 peaks/s** — an upper-bound *estimate* for noise-like fields; real music is smoother (measured on synthetic audio in Appendix A: ≈ 17/s).
+1. **Neighbourhood size** `(p, q)` — structural upper bound on density. For an i.i.d. random field the expected fraction of local maxima is `1/(p·q)`; for the candidate (`21 × 41`) and the cropped band (460 bins × 43.07 frames/s) that is ≈ **23 peaks/s** — an upper-bound *estimate* for noise-like fields; music-like material is smoother. Density depends on the material: synthetic audio gave ≈ 17/s with the Appendix A prototype's generator and 8.7/s with `make_song` (measured below).
 2. **Floor** `peak_floor_db` — discards peaks more than 50 dB below the loudest cell.
 3. **Hard cap** `max_peaks_per_second` — within each 1-second block, `block(k) = (k·H) // fs` (integer arithmetic), keep the `max_peaks_per_second` peaks with the largest `S`; ties broken by smaller `(k, b)`.
 
 The cap is a safety bound that should rarely bind; EXP-03 reports how often it does. **Known risk:** when it binds, the kept set depends on where 1-second blocks fall, and a query's blocks are misaligned with the reference's, so near-cap content can fingerprint differently.
+
+*Measured (Phase 05, `experiments/peak_density_report.py`; **synthetic audio only**, not evidence about music and not EXP-03).* Five `make_song` seeds × 30 s, one control varied at a time, the others at their candidates:
+
+| Control | Values | Peaks/s | Blocks where the cap bound (of 150) |
+|---|---|---|---|
+| Neighbourhood `p × q` | 11 × 21 / **21 × 41** / 31 × 61 | 13.9 / **8.7** / 5.6 | 0 / 0 / 0 |
+| Floor | −30 / **−50** / −70 dB | 8.5 / **8.7** / 18.3 | 0 / 0 / 1 |
+| Cap | 10 / **25** / 50 per s | 8.3 / **8.7** / 8.7 | 34 / 0 / 0 |
+
+Seeded white noise (60 s, uncapped) gives 23.39 peaks/s, 1.02 × the `1/(p·q)` estimate above (`T-PK-09`).
 
 ### 5.4 Ordering and tie-breaking (determinism)
 
@@ -193,6 +205,13 @@ def detect_peaks(S, cfg):                       # S: float32 (B, K), max == 0
 ```
 
 (The per-block loop is acceptable: one iteration per second of audio. Optimise only after profiling.)
+
+**Implementation notes (Phase 05).**
+
+- With no in-band cell above the floor the result is an empty `PeakSet` with the stated dtypes (`int32`, `int32`, `float32`).
+- *Gain.* Scaling the input leaves `frames` and `bins` identical and moves `magnitudes_db` by at most 10⁻⁴ dB (`T-PK-10`). Peaks lie above the floor, so only the `float32` re-rounding of §3.5 reaches them (prototype: at most 3.8·10⁻⁶ dB for gains 0.1, 3, and 0.501).
+- *Versions.* The `PeakSet`s of fixed synthetic inputs (two 30 s songs, 20 s of noise) are bit-identical under numpy 1.26.0 / scipy 1.11.1 and numpy 2.5.5 / scipy 1.18.1.
+- *Cost.* A 600 s synthetic song (25 836 frames, 5 074 peaks): `detect_peaks` 220 ms, of which `maximum_filter` 188 ms (best of 5, Apple-silicon laptop, numpy 2.5.5 / scipy 1.18.1). Not a bottleneck; no optimisation.
 
 ## 6. Landmark pairing (Phase 06)
 
@@ -482,6 +501,8 @@ Setup: 100 synthetic "songs" of 40 s; queries are excerpts starting at arbitrary
 | Hop-multiple shift: interior landmark agreement | 100 % (n = 870) |
 
 What it taught the specification: (a) the 25-bit layout holds; (b) a sliding-window vote on integer offsets works; (c) the chance tail of best-song votes is high enough that `min_votes = 15` is unsafe, motivating 20 and, more importantly, calibration (§11); (d) the estimated storage in [06](06_DATABASE_DESIGN.md) §9 rests on ≈ 84 landmarks/s, which **must be re-measured on real music**.
+
+*Note (Phase 05).* The prototype's song generator was not kept. `evaluation.synthetic.make_song`, adopted for tests ([08](08_TESTING_AND_EVALUATION.md) §6.6), gives 8.7 peaks/s with the same parameters, against 17.0 here, so the table above cannot be reproduced with it. The figures that rest on this table (≈ 84 landmarks/s, the storage estimate in [06](06_DATABASE_DESIGN.md) §9, and the chance-vote tail behind `min_votes`) should be re-measured with `make_song` in Phases 06 and 08, and on real music in Phase 10.
 
 ## Appendix B — Pseudocode for the whole fingerprinting path
 

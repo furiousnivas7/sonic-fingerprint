@@ -147,27 +147,34 @@ def test_integrity_report_holds_its_checks() -> None:
     assert report.checks[0].name == "integrity_check"
 
 
+def test_peak_set_to_records_uses_axes_and_linear_magnitude() -> None:
+    """``to_records`` gives frame-centre time, bin frequency, and ``10 ** (dB / 20)``, in order."""
+    spectrogram = models.Spectrogram(
+        db=np.zeros((4, 3), dtype=np.float32),
+        frequencies_hz=np.array([0.0, 10.0, 20.0, 30.0]),
+        times_s=np.array([0.5, 1.5, 2.5]),
+        sample_rate=11025,
+        n_fft=1024,
+        hop_length=256,
+    )
+    peaks = models.PeakSet(
+        frames=np.array([0, 2, 2], dtype=np.int32),
+        bins=np.array([3, 1, 2], dtype=np.int32),
+        magnitudes_db=np.array([0.0, -20.0, -6.0], dtype=np.float32),
+    )
+    records = peaks.to_records(spectrogram)
+    assert [(r["time"], r["frequency"]) for r in records] == [(0.5, 30.0), (2.5, 10.0), (2.5, 20.0)]
+    assert [r["magnitude"] for r in records] == pytest.approx([1.0, 0.1, 10 ** (-6 / 20)])
+    assert all(set(r) == {"time", "frequency", "magnitude"} for r in records)
+    assert all(type(value) is float for r in records for value in r.values())
+
+
 def test_methods_owned_by_later_phases_fail_loudly_not_silently() -> None:
     """Contract stubs raise ``NotImplementedError`` (never return a wrong value)."""
     with pytest.raises(NotImplementedError, match="Phase 06"):
         _fingerprint().to_bytes()
     with pytest.raises(NotImplementedError, match="Phase 06"):
         models.Fingerprint.from_bytes(b"")
-    spectrogram = models.Spectrogram(
-        db=np.zeros((2, 2), dtype=np.float32),
-        frequencies_hz=np.zeros(2),
-        times_s=np.zeros(2),
-        sample_rate=11025,
-        n_fft=1024,
-        hop_length=256,
-    )
-    peaks = models.PeakSet(
-        frames=np.zeros(0, dtype=np.int32),
-        bins=np.zeros(0, dtype=np.int32),
-        magnitudes_db=np.zeros(0, dtype=np.float32),
-    )
-    with pytest.raises(NotImplementedError, match="Phase 05"):
-        peaks.to_records(spectrogram)
     assert not issubclass(NotImplementedError, SonicFingerprintError)
 
 
