@@ -5,7 +5,7 @@
 | **Document ID** | SF-09 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | all other documents |
 | **Defines** | The 13 implementation phases, the Specification Freeze gate, status tracking, traceability |
 
@@ -91,9 +91,9 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | 00 | Specification & freeze | ✅ | ✅ (drafted) | ⬜ (owner review) | ⬜ | ⬜ |
 | 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ✅ (`dd1fabc`; merged to `main`, PR #2) | ⬜ |
 | 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (owner approved) | ✅ (`2f9ade2`…`14d0e88`; merged to `main`, PR #3) | ⬜ |
-| 03 | Audio preprocessing | ✅ | ✅ | ✅ (owner approved) | ⬜ (committed `698a259`…`b112fc6`, not pushed) | ⬜ |
-| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
-| 05 | Frequency peak detection | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 03 | Audio preprocessing | ✅ | ✅ | ✅ (owner approved) | ✅ (`698a259`…`b112fc6`; merged to `main`, PR #4) | ⬜ |
+| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (owner approved) | ⬜ (committed `bbb9c02`…`72885eb`, not pushed) | ⬜ |
+| 05 | Frequency peak detection | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
 | 06 | Fingerprint generation & hashing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 07 | Fingerprint database & indexing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 08 | Song matching engine (+ CLI) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -109,7 +109,9 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 
 *Phase 03:* 311 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0 and scipy 1.11.1, with no skips. `ruff`, `ruff format --check`, `mypy --strict src` clean; `audio/preprocessing.py` coverage 100 %. Required tests T-PRE-01…16 pass, plus tests for the full [04](04_AUDIO_PROCESSING_SPEC.md) §6 rate table, in-band upsampling, the configurable silence message, high-pass order and dtype, the high-pass short-input precondition, read-only output, and determinism. Measured (04 §6): an 8 kHz tone at 44.1 kHz is attenuated 63.9 dB, identical on both SciPy versions; the filter's transition band is recorded there as a known limitation. Ten mutation checks: nine were caught (no float32 cast after the high-pass, `<=` in the silence check, a view from `to_mono`, writeable output, up/down swapped, no equal-rate shortcut, an ASCII minus in the message, the file name not passed on, the high-pass moved after normalisation). One survived as expected: removing the cast after `resample_poly` changes nothing, because both SciPy versions already return `float32`; the cast stays as the guard 04 §6 asks for. A wheel built from the tree contains `py.typed`.
 
-*Phase 04:* 361 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and matplotlib 3.8.0, with no skips (one third-party deprecation warning from matplotlib 3.8.0, [03](03_TECHNICAL_SPECIFICATION.md) §3.1). `ruff`, `ruff format --check`, `mypy --strict src` clean; `signal_processing/stft.py` and `visualization/plots.py` coverage 100 %. Required tests T-STFT-01…13 and T-VIS-01…02 pass, plus tests for dropped trailing samples, `float64` precision (bit for bit), unmodified inputs, read-only output, configuration changes, an end-to-end spectrogram from 44.1 kHz audio, centred image extents, `db_range`, drawing on a supplied `Axes`, per-channel waveforms, and pyplot-free figures. Measured ([05](05_FINGERPRINT_ALGORITHM.md) §3.3–§3.5): SciPy oracle constant `Σw = 512` confirmed; spectrograms bit-identical on NumPy 2.5.5 and 1.26.0; 600 s of audio in about 0.1 s. Twelve mutation checks were all caught. Two test-construction errors were found and fixed: the impulse test assumed the impulse sat at a frame centre, and the gain test compared cells whose values are set by `float32` re-rounding of the scaled input (05 §3.5). Example figure: `experiments/plot_spectrogram_example.py --out PATH` (two tones, chirp, clicks, noise, a −40 dB tone); rendered and checked, not committed; **owner inspection pending**.
+*Phase 04:* 361 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and matplotlib 3.8.0, with no skips (one third-party deprecation warning from matplotlib 3.8.0, [03](03_TECHNICAL_SPECIFICATION.md) §3.1). `ruff`, `ruff format --check`, `mypy --strict src` clean; `signal_processing/stft.py` and `visualization/plots.py` coverage 100 %. Required tests T-STFT-01…13 and T-VIS-01…02 pass, plus tests for dropped trailing samples, `float64` precision (bit for bit), unmodified inputs, read-only output, configuration changes, an end-to-end spectrogram from 44.1 kHz audio, centred image extents, `db_range`, drawing on a supplied `Axes`, per-channel waveforms, and pyplot-free figures. Measured ([05](05_FINGERPRINT_ALGORITHM.md) §3.3–§3.5): SciPy oracle constant `Σw = 512` confirmed; spectrograms bit-identical on NumPy 2.5.5 and 1.26.0; 600 s of audio in about 0.1 s. Twelve mutation checks were all caught. Two test-construction errors were found and fixed: the impulse test assumed the impulse sat at a frame centre, and the gain test compared cells whose values are set by `float32` re-rounding of the scaled input (05 §3.5). Example figure: `experiments/plot_spectrogram_example.py --out PATH` (two tones, chirp, clicks, noise, a −40 dB tone); rendered and checked, not committed; approved by the owner together with the narrower gain test.
+
+*Phase 05:* 411 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning). `ruff`, `ruff format --check`, `mypy --strict src` clean; `signal_processing/peaks.py`, `evaluation/synthetic.py`, `models.py`, and `visualization/plots.py` coverage 100 %. Required tests T-PK-01…13 and T-VIS-03 pass, plus T-EV-14…18 for `make_song` (moved forward from Phase 06) and tests for neighbourhood orientation, exact band-crop cells, plateau ties, the empty result, end-to-end gain through preprocessing, the debug log line, and `to_records`. Seventeen mutation checks were all caught; two of the mutants first had to be corrected (they did not test what they claimed), and one gap was closed: T-VIS-03 did not check `plot_peaks`' axis limits until the mutant that drops them survived. One bug was found by the new tests before any commit: with no peaks the per-second cap raised `ValueError` instead of returning an empty `PeakSet`. Measured ([05](05_FINGERPRINT_ALGORITHM.md) §5.2–§5.5; **synthetic audio only**): 8.7 peaks/s with the candidates; neighbourhood, floor, and cap each move density in the expected direction (13.9 / 8.7 / 5.6, 8.5 / 8.7 / 18.3, 8.3 / 8.7 / 8.7 peaks/s); white noise at 1.02 × the `1/(p·q)` estimate; peak sets bit-identical on both NumPy/SciPy version pairs; steady tones produce exact ties; 220 ms for 600 s of audio. Report and figure: `experiments/peak_density_report.py --out PATH`; rendered and checked, not committed; **owner inspection pending**.
 
 ## 4. Dependencies and ordering notes
 
@@ -208,9 +210,9 @@ Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.
 **Objective.** A controllable sparse constellation (FR-06).
 **Dependencies.** 04. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §5.
 
-**Tasks.** `detect_peaks` (crop band → max filter → floor → sort → per-second cap); `PeakSet` with `to_records`; `plot_peaks`; log/report peak density and cap-binding frequency on synthetic audio.
-**Deliverables.** `signal_processing/peaks.py`, tests.
-**Required tests.** T-PK-01…13, T-VIS-03.
+**Tasks.** `detect_peaks` (crop band → max filter → floor → sort → per-second cap); `PeakSet` with `to_records`; `plot_peaks`; `make_song` (moved forward from Phase 06: the peak tests need music-like input); log/report peak density and cap-binding frequency on synthetic audio.
+**Deliverables.** `signal_processing/peaks.py`, `evaluation/synthetic.py`, `experiments/peak_density_report.py`, tests.
+**Required tests.** T-PK-01…13, T-VIS-03, T-EV-14…18.
 **Acceptance criteria.**
 - Tones/two tones/neighbourhood/floor/band/cap behave as specified; output sorted, unique, in range; deterministic; gain-invariant.
 - Density is controllable: changing neighbourhood, floor, or cap changes peaks/s in the expected direction (demonstrated with numbers on a synthetic signal).
@@ -225,7 +227,7 @@ Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.
 **Dependencies.** 05. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §6–§8.
 
 **Tasks.** `pack_hash`/`unpack_hash`/`pack_hashes`; `generate_landmarks` (targets = earliest `fan_out` in zone; canonical sort; de-dup); `Fingerprint` with `to_bytes`/`from_bytes`; `FingerprintGenerator.generate/analyze`; `evaluation/synthetic.make_song`; `posting_stats` helper (pure function on arrays) and a hash-statistics report on a synthetic corpus; `plot_landmarks`.
-**Deliverables.** `fingerprint/hashing.py`, `fingerprint/generator.py`, `evaluation/synthetic.py`, tests.
+**Deliverables.** `fingerprint/hashing.py`, `fingerprint/generator.py`, tests (`evaluation/synthetic.py` was delivered in Phase 05).
 **Required tests.** T-FP-01…17, T-VIS-04.
 **Acceptance criteria.**
 - Identical audio → identical fingerprints (repeatable); serialisation round trip bit-exact.
