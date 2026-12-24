@@ -21,6 +21,8 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
+_AMPLITUDE_DB_FACTOR = 20.0  # dB of an amplitude ratio r is 20 * log10(r)
+
 
 # ----------------------------------------------------------------------- audio
 @dataclass(frozen=True, slots=True)
@@ -144,10 +146,17 @@ class PeakSet:
             spec: The spectrogram the peaks were detected in; supplies the axes.
 
         Returns:
-            One dictionary per peak, in peak order.
+            One dictionary per peak, in peak order: ``time`` is the frame-centre time in
+            seconds, ``frequency`` the bin frequency in Hz, and ``magnitude`` the linear
+            level ``10 ** (dB / 20)`` relative to the spectrogram's maximum.
         """
-        # TODO(phase-05): implement with detect_peaks (docs/09 Phase 05 tasks).
-        raise NotImplementedError("PeakSet.to_records is implemented in Phase 05.")
+        times_s = spec.times_s[self.frames]
+        frequencies_hz = spec.frequencies_hz[self.bins]
+        linear = 10.0 ** (self.magnitudes_db.astype(np.float64) / _AMPLITUDE_DB_FACTOR)
+        return [
+            {"time": float(t), "frequency": float(f), "magnitude": float(m)}
+            for t, f, m in zip(times_s, frequencies_hz, linear, strict=True)
+        ]
 
 
 # ------------------------------------------------------------------ fingerprint
