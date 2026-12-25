@@ -116,6 +116,27 @@ def test_t_arch_02_importing_the_package_does_not_import_matplotlib() -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_fingerprint_generator_is_exported_lazily() -> None:
+    """docs/07 section 9.1: the package root exports ``FingerprintGenerator`` without importing
+    SciPy at import time; the name resolves on first access and is listed by ``dir``."""
+    code = f"""
+        import sys
+        import {PACKAGE_NAME} as pkg
+        assert "scipy" not in sys.modules, "scipy imported by the package root"
+        assert "FingerprintGenerator" in pkg.__all__ and "FingerprintGenerator" in dir(pkg)
+        from {PACKAGE_NAME}.fingerprint.generator import FingerprintGenerator
+        assert pkg.FingerprintGenerator is FingerprintGenerator
+        try:
+            pkg.NoSuchName
+        except AttributeError as exc:
+            assert "NoSuchName" in str(exc)
+        else:
+            raise AssertionError("unknown attribute did not raise")
+    """
+    result = _run_python(code)
+    assert result.returncode == 0, result.stderr
+
+
 def test_t_arch_02_matplotlib_is_never_imported_at_module_level() -> None:
     """T-ARCH-02 (static): ``matplotlib`` may only be imported inside functions."""
     for path in _source_files():

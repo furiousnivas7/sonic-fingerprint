@@ -6,22 +6,34 @@ shapes, dtypes, and orderings documented here.
 
 All data types are frozen dataclasses. Arrays stored in them are treated as read-only:
 producers set ``array.flags.writeable = False`` (docs/07 section 1).
-
-Methods whose behaviour belongs to a later phase are present with their contract signature
-and raise :class:`NotImplementedError` until that phase lands.
 """
 
 from __future__ import annotations
 
+import io
+import math
+import zipfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 import numpy.typing as npt
+from numpy.lib.npyio import NpzFile
+
+from sonic_fingerprint.config import MAX_HASH_BITS
+from sonic_fingerprint.errors import SerializationError
 
 _AMPLITUDE_DB_FACTOR = 20.0  # dB of an amplitude ratio r is 20 * log10(r)
+
+FINGERPRINT_FORMAT_VERSION = 1  # docs/05 section 8
+FINGERPRINT_ENTRIES = frozenset(
+    {"format_version", "hashes", "anchor_frames", "n_peaks", "duration_s", "config_id"}
+)
+MSG_BAD_FINGERPRINT = "not a valid serialised fingerprint: {reason}"
+_ARCHIVE_ERRORS = (OSError, ValueError, EOFError, zipfile.BadZipFile)
+_HASH_KEY_SHIFT = 32  # (anchor_frame << 32) | hash orders landmarks; hashes are 32-bit
 
 
 # ----------------------------------------------------------------------- audio
@@ -186,29 +198,130 @@ class Fingerprint:
         return len(self.hashes)
 
     def to_bytes(self) -> bytes:
-        """Serialise to an uncompressed ``numpy.savez`` archive without pickle.
+        """Serialise to an uncompressed ``numpy.savez`` archive without pickle (docs/05 §8).
+
+        The archive holds no object arrays, so it never needs pickle to read. Its zip
+        entries carry the time of writing, so two calls can differ in bytes; they decode
+        to the same fields.
 
         Returns:
             Bytes that :meth:`from_bytes` reads back bit-exactly.
         """
-        # TODO(phase-06): implement per docs/05 section 8.
-        raise NotImplementedError("Fingerprint.to_bytes is implemented in Phase 06.")
+        buffer = io.BytesIO()
+        np.savez(
+            buffer,
+            format_version=np.int64(FINGERPRINT_FORMAT_VERSION),
+            hashes=self.hashes,
+            anchor_frames=self.anchor_frames,
+            n_peaks=np.int64(self.n_peaks),
+            duration_s=np.float64(self.duration_s),
+            config_id=np.str_(self.config_id),
+        )
+        return buffer.getvalue()
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Fingerprint:
         """Reconstruct a fingerprint serialised by :meth:`to_bytes`.
 
+        Reads with ``allow_pickle=False`` and checks every entry's dtype and shape and the
+        fingerprint invariants before building the object.
+
         Args:
             data: Bytes produced by :meth:`to_bytes`.
 
         Returns:
-            The reconstructed fingerprint.
+            The reconstructed fingerprint; its arrays are read-only.
 
         Raises:
-            SerializationError: The data is malformed, incomplete, or of an unknown version.
+            SerializationError: The data is not an archive, has a missing or extra entry,
+                an unknown ``format_version``, an entry of the wrong dtype or shape, or
+                breaks an invariant.
         """
-        # TODO(phase-06): implement per docs/05 section 8.
-        raise NotImplementedError("Fingerprint.from_bytes is implemented in Phase 06.")
+        try:
+            loaded = np.load(io.BytesIO(data), allow_pickle=False)
+        except _ARCHIVE_ERRORS as exc:
+            raise SerializationError(MSG_BAD_FINGERPRINT.format(reason=exc)) from exc
+        if not isinstance(loaded, NpzFile):  # a bare .npy array, not an archive
+            raise SerializationError(MSG_BAD_FINGERPRINT.format(reason="not an .npz archive"))
+        with loaded as archive:
+            try:
+                return _fingerprint_from_archive(archive)
+            except _ARCHIVE_ERRORS as exc:  # a damaged or pickled entry
+                raise SerializationError(MSG_BAD_FINGERPRINT.format(reason=exc)) from exc
+
+
+def _fingerprint_from_archive(archive: NpzFile) -> Fingerprint:
+    """Check an opened archive's entries and invariants, and build the fingerprint.
+
+    Raises:
+        SerializationError: An entry is missing, extra, of the wrong dtype or shape, or the
+            values break a ``Fingerprint`` invariant.
+    """
+    names = set(archive.files)
+    if names != FINGERPRINT_ENTRIES:
+        missing = sorted(FINGERPRINT_ENTRIES - names)
+        extra = sorted(names - FINGERPRINT_ENTRIES)
+        raise SerializationError(
+            MSG_BAD_FINGERPRINT.format(reason=f"missing entries {missing}, extra entries {extra}")
+        )
+    version = _scalar(archive, "format_version", "i")
+    if version != FINGERPRINT_FORMAT_VERSION:
+        raise SerializationError(
+            MSG_BAD_FINGERPRINT.format(
+                reason=f"format_version {version} (this version reads {FINGERPRINT_FORMAT_VERSION})"
+            )
+        )
+    hashes = _vector(archive, "hashes", np.dtype(np.uint32))
+    anchor_frames = _vector(archive, "anchor_frames", np.dtype(np.int32))
+    n_peaks = int(_scalar(archive, "n_peaks", "i"))
+    duration_s = float(_scalar(archive, "duration_s", "f"))
+    config_id = str(_scalar(archive, "config_id", "U"))
+
+    problem = None
+    if len(hashes) != len(anchor_frames):
+        problem = f"{len(hashes)} hashes but {len(anchor_frames)} anchor frames"
+    elif len(hashes) and int(hashes.max()) >= 1 << MAX_HASH_BITS:
+        problem = f"a hash is not below 2**{MAX_HASH_BITS}"
+    elif len(anchor_frames) and int(anchor_frames.min()) < 0:
+        problem = "an anchor frame is negative"
+    elif np.any(np.diff((anchor_frames.astype(np.int64) << _HASH_KEY_SHIFT) | hashes) <= 0):
+        problem = "landmarks are not sorted and unique by (anchor_frame, hash)"
+    elif n_peaks < 0:
+        problem = f"n_peaks is {n_peaks}"
+    elif not (math.isfinite(duration_s) and duration_s >= 0):
+        problem = f"duration_s is {duration_s}"
+    if problem is not None:
+        raise SerializationError(MSG_BAD_FINGERPRINT.format(reason=problem))
+
+    hashes.flags.writeable = False
+    anchor_frames.flags.writeable = False
+    return Fingerprint(hashes, anchor_frames, n_peaks, duration_s, config_id)
+
+
+def _scalar(archive: NpzFile, name: str, kind: str) -> np.generic:
+    """Return the 0-d entry ``name`` as a NumPy scalar if its dtype kind is ``kind``."""
+    value = archive[name]
+    if value.shape != () or value.dtype.kind != kind:
+        raise SerializationError(
+            MSG_BAD_FINGERPRINT.format(
+                reason=f"{name} has dtype {value.dtype} and shape {value.shape}, "
+                f"expected a 0-d array of kind {kind!r}"
+            )
+        )
+    return value[()]  # type: ignore[no-any-return]
+
+
+def _vector(archive: NpzFile, name: str, dtype: np.dtype[Any]) -> npt.NDArray[Any]:
+    """Return the 1-d entry ``name`` if it has exactly ``dtype``."""
+    value = archive[name]
+    if value.ndim != 1 or value.dtype != dtype:
+        raise SerializationError(
+            MSG_BAD_FINGERPRINT.format(
+                reason=f"{name} has dtype {value.dtype} and shape {value.shape}, "
+                f"expected 1-d {dtype}"
+            )
+        )
+    return value  # type: ignore[no-any-return]
 
 
 @dataclass(frozen=True, slots=True)
