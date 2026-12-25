@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phases 04 (`compute_spectrogram`) and 05 (`detect_peaks`, `make_song`) are committed and pushed on their branches, not yet merged. Phase 06 (`generate_landmarks`, `FingerprintGenerator`, fingerprint serialisation, `posting_stats`, `plot_landmarks`) is implemented and tested on `phase-06-fingerprint-hashing`, awaiting owner review.** Phases 07–13 do not exist yet. Do not start Phase 07 until the owner has approved Phase 06 and your Phase 07 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phases 04 (`compute_spectrogram`), 05 (`detect_peaks`, `make_song`), and 06 (`generate_landmarks`, `FingerprintGenerator`, fingerprint serialisation) are committed and pushed on their branches, not yet merged. Phase 07 (`FingerprintRepository`, schema v1 and its migration runner, `LinearScanIndex`) is implemented and tested on `phase-07-database`, awaiting owner review.** Phases 08–13 do not exist yet. Do not start Phase 08 until the owner has approved Phase 07 and your Phase 08 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 

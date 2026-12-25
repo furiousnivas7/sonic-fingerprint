@@ -5,7 +5,7 @@
 | **Document ID** | SF-08 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-24 |
+| **Last updated** | 2026-12-25 |
 | **Depends on** | [01](01_PROJECT_REQUIREMENTS.md), [05](05_FINGERPRINT_ALGORITHM.md), [07](07_API_AND_MODULE_CONTRACTS.md) |
 | **Defines** | How we prove Sonic Fingerprint is correct (tests) and how well it works (evaluation) |
 
@@ -344,7 +344,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-DB-02 | `add_song`, `get_song`, `list_songs`, `get_songs` round trip | 07 |
 | T-DB-03 | `songs.n_fingerprints` equals the row count | 07 |
 | T-DB-04 | Data persists after closing and reopening the file | 07 |
-| T-DB-05 | Duplicate `sha256` → `DuplicateSongError` (with `existing_song_id`); `skip` returns existing | 07 |
+| T-DB-05 | Duplicate `sha256` → `DuplicateSongError` (with `existing_song_id`), nothing written; `find_by_sha256` returns the stored song (the `skip` policy is `Recognizer`'s: T-E2E-05) | 07 |
 | T-DB-06 | Same title+artist, different audio → allowed, `WARNING` logged | 07 |
 | T-DB-07 | `remove_song` cascades; unknown id → `SongNotFoundError` | 07 |
 | T-DB-08 | **Atomicity:** exception injected mid-insert leaves no song and no fingerprints | 07 |
@@ -358,7 +358,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-DB-16 | `verify_integrity` passes; detects a tampered `n_fingerprints` | 07 |
 | T-DB-17 | `:memory:` database works; lookups sorted | 07 |
 | T-DB-18 | CHECK constraints reject out-of-range `hash`, blank title | 07 |
-| T-DB-19 | Reader works while a writer holds a transaction (WAL) — `slow` | 07 |
+| T-DB-19 | Reader works while a writer holds a transaction (WAL); a second writer gets `DatabaseBusyError` (busy timeout shortened, so it runs in the fast suite) | 07 |
 | T-DB-20 | Paths with spaces and Unicode | 07 |
 
 ### 9.8 Matching (`tests/matching/test_matcher.py`) — FR-12…14
@@ -422,7 +422,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-E2E-02 | Restart persistence: build a library in one process, identify in a fresh process (subprocess) | 08 |
 | T-E2E-03 | Unknown synthetic clips are rejected | 09 |
 | T-E2E-04 | CLI via subprocess: `register`, `identify`, `list`, `remove`, `stats`, `verify` (exit codes, stdout) | 08 |
-| T-E2E-05 | CLI error paths: bad file, duplicate, missing song → exit codes and one-line stderr | 08 |
+| T-E2E-05 | CLI error paths: bad file, duplicate, missing song → exit codes and one-line stderr; `--on-duplicate skip` returns the existing song and writes nothing | 08 |
 | T-E2E-06 | Robustness smoke on synthetic data: 10 dB SNR white noise, 5 s excerpts, top-1 ≥ 80 % (provisional; synthetic) | 09 |
 | T-UI-01 | `AppTest`: upload a clip → result displayed; `NO_MATCH` displayed as "not recognised" | 11 |
 | T-UI-02 | `AppTest`: register a song → appears in library; remove → disappears | 11 |

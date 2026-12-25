@@ -5,7 +5,7 @@
 | **Document ID** | SF-07 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-24 |
+| **Last updated** | 2026-12-25 |
 | **Depends on** | [02](02_SYSTEM_ARCHITECTURE.md), [03](03_TECHNICAL_SPECIFICATION.md), [04](04_AUDIO_PROCESSING_SPEC.md), [05](05_FINGERPRINT_ALGORITHM.md), [06](06_DATABASE_DESIGN.md) |
 | **Defines** | Exceptions, shared data types, function and class signatures, preconditions, postconditions |
 
@@ -327,7 +327,7 @@ class SongCatalog(Protocol):
         """Missing ids are simply absent from the result (no exception)."""
 ```
 
-Implementations: `FingerprintRepository` (SQLite), `InMemoryIndex` (evaluation/tests; dict of arrays), `LinearScanIndex` (benchmark: SQLite `NOT INDEXED`).
+Implementations: `FingerprintRepository` (SQLite), `InMemoryIndex` (evaluation/tests; dict of arrays), `LinearScanIndex` (`database/repository.py`; benchmark: SQLite `NOT INDEXED`, §7).
 
 ## 6. `FingerprintGenerator` (`fingerprint/generator.py`)
 
@@ -358,7 +358,10 @@ class FingerprintRepository:                      # implements HashIndex and Son
     def open(cls, path: str | os.PathLike[str], config: FingerprintConfig, library: LibraryConfig,
              *, create: bool = True) -> "FingerprintRepository":
         """Opens/creates the database. Applies migrations (06 §8) and the config guard (06 §3.1).
-        Path ':memory:' gives a private in-memory database.
+        Path ':memory:' gives a private in-memory database (always new; `create` is ignored).
+        A missing file is created with its parent folders; with create=False it is a DatabaseError.
+        The file is identified before anything is written: a file that is not a library, or a
+        newer library, is never modified (06 §5, §8).
         Raises: SchemaVersionError, ConfigMismatchError, DatabaseError, DatabaseBusyError."""
 
     def close(self) -> None: ...
@@ -369,9 +372,12 @@ class FingerprintRepository:                      # implements HashIndex and Son
     def add_song(self, *, title: str, artist: str, file_path: str | None, duration_s: float,
                  content_sha256: str, fingerprint: Fingerprint) -> Song:
         """Atomic. Pre: fingerprint.config_id == stored config id; len(fingerprint) > 0.
-        Raises: DuplicateSongError (sha256 exists), ConfigMismatchError, DatabaseError."""
+        Does not apply `on_duplicate`: Recognizer.register_song does (06 §7).
+        Raises: ConfigMismatchError (fingerprint.config_id differs), ValueError (no landmarks),
+        DuplicateSongError (sha256 exists), DatabaseError (a constraint, e.g. blank title),
+        DatabaseBusyError. Nothing is stored when it raises."""
     def remove_song(self, song_id: int) -> None:
-        """Cascades to fingerprints. Raises SongNotFoundError."""
+        """Cascades to fingerprints. Raises SongNotFoundError, DatabaseError, DatabaseBusyError."""
     def append_recognition_log(self, entry: RecognitionLogEntry) -> None: ...           # schema v2 (Phase 11)
 
     # --- reads ---
@@ -384,7 +390,17 @@ class FingerprintRepository:                      # implements HashIndex and Son
     def recognition_history(self, limit: int = 100) -> list[RecognitionLogEntry]: ...   # schema v2
     def verify_integrity(self) -> IntegrityReport: ...                                  # 06 §10
     def lookup_linear(self, hashes: npt.NDArray[np.int64]) -> HashHits: ...             # benchmark baseline (NOT INDEXED)
+
+class LinearScanIndex:                            # HashIndex for the EV-08 baseline
+    def __init__(self, repository: FingerprintRepository) -> None: ...
+    def lookup(self, hashes: npt.NDArray[np.int64]) -> HashHits: ...                    # = repository.lookup_linear
+
+LOOKUP_SQL: str          # the exact statement lookup runs per chunk; T-DB-12 checks its query plan
+LOOKUP_LINEAR_SQL: str   # the same statement with NOT INDEXED
+BUSY_TIMEOUT_MS = 5000   # 06 §5
 ```
+
+`lookup` / `lookup_linear` accept a 1-D array of **any integer dtype** (the matcher passes the fingerprint's `uint32` hashes); another dtype raises `TypeError`, another shape `ValueError`. Duplicates are ignored, and values outside `[0, 2**31)` match nothing (no stored row can hold them). The result arrays are new, read-only, C-contiguous `int64`. `get_songs` chunks its ids by `lookup_chunk_size`. Every `sqlite3` error leaves the repository as `DatabaseError`, or `DatabaseBusyError` when a lock was not released within `BUSY_TIMEOUT_MS`. `append_recognition_log` and `recognition_history` arrive with schema v2 in Phase 11.
 
 Supporting types: `RecognitionLogEntry` (fields = columns of `recognition_log`, 06 §8), `IntegrityReport` (`ok: bool`, `checks: tuple[IntegrityCheck, ...]`; `IntegrityCheck(name: str, passed: bool, detail: str)`).
 

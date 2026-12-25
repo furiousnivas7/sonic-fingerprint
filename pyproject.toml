@@ -24,7 +24,10 @@ sonic-fingerprint = "sonic_fingerprint.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sonic_fingerprint = ["py.typed"]       # PEP 561 marker: type checkers read the package's hints
+sonic_fingerprint = [
+    "py.typed",                    # PEP 561 marker: type checkers read the package's hints
+    "database/migrations/*.sql",   # schema migrations, run by database.repository (docs/06 section 8)
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
