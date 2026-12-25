@@ -5,7 +5,7 @@
 | **Document ID** | SF-09 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-24 |
+| **Last updated** | 2026-12-25 |
 | **Depends on** | all other documents |
 | **Defines** | The 13 implementation phases, the Specification Freeze gate, status tracking, traceability |
 
@@ -76,7 +76,7 @@ A freeze does **not** fix every parameter permanently. Parameters in [05](05_FIN
 ### 2.3 Decisions requested from the owner before the freeze
 
 1. **Deviations from the blueprint** (all explained in [11](11_ARCHITECTURE_DECISIONS.md)): schema column names and extra columns (ADR-008); functions for stateless stages with classes only where state exists (ADR-012); the numbered spec docs are the architecture/algorithm/database documentation instead of duplicate `docs/architecture.md` etc. (ADR-019); extra modules (`config`, `errors`, `models`, `engine`, `visualization`). *Approve or amend.*
-2. **Environment (action required).** The disk was ~100 % full and the repo is in an iCloud-synced folder; files were evicted during this work ([03](03_TECHNICAL_SPECIFICATION.md) §6.4). Before Phase 01: free ≥ 5 GB, and either move the repo out of iCloud or accept that venv, data, and the database live outside it.
+2. **Environment (action required).** The disk was ~100 % full and the repo is in an iCloud-synced folder; files were evicted during this work ([03](03_TECHNICAL_SPECIFICATION.md) §6.4). Before Phase 01: free ≥ 5 GB, and either move the repo out of iCloud or accept that venv, data, and the database live outside it. *Resolved 2026-12-24: the repository moved to `~/dev/sonic-fingerprint` (OD-09).*
 3. **MP3 policy:** decode with SoundFile/libsndfile only (verified: MP3 supported in the design-time environment); no FFmpeg dependency (ADR-016). *Confirm.*
 4. **Candidate thresholds** (`min_votes = 20`, etc.) are derived from synthetic audio and will be recalibrated on real data in Phase 10. *Confirm that this is acceptable as a starting point.*
 5. **Level 2 acceptance numbers** ([01](01_PROJECT_REQUIREMENTS.md) §8: 95 % / 80 % / FAR ≤ 1 % …). *Confirm or adjust once, now.*
@@ -92,9 +92,9 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ✅ (`dd1fabc`; merged to `main`, PR #2) | ⬜ |
 | 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (owner approved) | ✅ (`2f9ade2`…`14d0e88`; merged to `main`, PR #3) | ⬜ |
 | 03 | Audio preprocessing | ✅ | ✅ | ✅ (owner approved) | ✅ (`698a259`…`b112fc6`; merged to `main`, PR #4) | ⬜ |
-| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (owner approved) | ⬜ (committed `bbb9c02`…`72885eb`, not pushed) | ⬜ |
-| 05 | Frequency peak detection | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
-| 06 | Fingerprint generation & hashing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (owner approved) | ✅ (`bbb9c02`…`72885eb`; pushed, not merged to `main`) | ⬜ |
+| 05 | Frequency peak detection | ✅ | ✅ | ✅ (owner approved) | ✅ (`a3bb866`…`136d27d`; pushed, not merged to `main`) | ⬜ |
+| 06 | Fingerprint generation & hashing | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
 | 07 | Fingerprint database & indexing | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 08 | Song matching engine (+ CLI) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 09 | Confidence scoring & robustness | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -112,6 +112,8 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 *Phase 04:* 361 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and matplotlib 3.8.0, with no skips (one third-party deprecation warning from matplotlib 3.8.0, [03](03_TECHNICAL_SPECIFICATION.md) §3.1). `ruff`, `ruff format --check`, `mypy --strict src` clean; `signal_processing/stft.py` and `visualization/plots.py` coverage 100 %. Required tests T-STFT-01…13 and T-VIS-01…02 pass, plus tests for dropped trailing samples, `float64` precision (bit for bit), unmodified inputs, read-only output, configuration changes, an end-to-end spectrogram from 44.1 kHz audio, centred image extents, `db_range`, drawing on a supplied `Axes`, per-channel waveforms, and pyplot-free figures. Measured ([05](05_FINGERPRINT_ALGORITHM.md) §3.3–§3.5): SciPy oracle constant `Σw = 512` confirmed; spectrograms bit-identical on NumPy 2.5.5 and 1.26.0; 600 s of audio in about 0.1 s. Twelve mutation checks were all caught. Two test-construction errors were found and fixed: the impulse test assumed the impulse sat at a frame centre, and the gain test compared cells whose values are set by `float32` re-rounding of the scaled input (05 §3.5). Example figure: `experiments/plot_spectrogram_example.py --out PATH` (two tones, chirp, clicks, noise, a −40 dB tone); rendered and checked, not committed; approved by the owner together with the narrower gain test.
 
 *Phase 05:* 411 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning). `ruff`, `ruff format --check`, `mypy --strict src` clean; `signal_processing/peaks.py`, `evaluation/synthetic.py`, `models.py`, and `visualization/plots.py` coverage 100 %. Required tests T-PK-01…13 and T-VIS-03 pass, plus T-EV-14…18 for `make_song` (moved forward from Phase 06) and tests for neighbourhood orientation, exact band-crop cells, plateau ties, the empty result, end-to-end gain through preprocessing, the debug log line, and `to_records`. Seventeen mutation checks were all caught; two of the mutants first had to be corrected (they did not test what they claimed), and one gap was closed: T-VIS-03 did not check `plot_peaks`' axis limits until the mutant that drops them survived. One bug was found by the new tests before any commit: with no peaks the per-second cap raised `ValueError` instead of returning an empty `PeakSet`. Measured ([05](05_FINGERPRINT_ALGORITHM.md) §5.2–§5.5; **synthetic audio only**): 8.7 peaks/s with the candidates; neighbourhood, floor, and cap each move density in the expected direction (13.9 / 8.7 / 5.6, 8.5 / 8.7 / 18.3, 8.3 / 8.7 / 8.7 peaks/s); white noise at 1.02 × the `1/(p·q)` estimate; peak sets bit-identical on both NumPy/SciPy version pairs; steady tones produce exact ties; 220 ms for 600 s of audio. Report and figure: `experiments/peak_density_report.py --out PATH`; rendered and checked, not committed; **owner inspection pending**.
+
+*Phase 06:* 511 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning). `ruff`, `ruff format --check`, `mypy --strict src` clean; `fingerprint/hashing.py`, `fingerprint/generator.py`, `evaluation/metrics.py`, `models.py`, and `visualization/plots.py` coverage 100 %. Required tests T-FP-01…17 and T-VIS-04 pass, plus a comparison of `generate_landmarks` with a plain-Python copy of the [05](05_FINGERPRINT_ALGORITHM.md) §6.2 loop (several songs, zones, fan-outs, quantisation steps), zone edges, earliest-target and duplicate rules, every malformed-archive case, a refused pickle, the lazy package export, and `posting_stats`. 26 of 26 mutations of the new code are caught (bit layout, range checks, quantisation, target choice, zone edges, sort, de-duplication, read-only outputs, pickle, extra entries, invariant checks, `config_id`, eager SciPy import, landmark subset, plot times, percentile method). Fingerprints of five fixed inputs are bit-identical across numpy 1.26.0 / scipy 1.11.1 and numpy 2.5.5 / scipy 1.18.1, and archives written by either decode exactly in the other. Hash statistics on synthetic songs (`experiments/hash_stats_report.py`; not evidence about real music): 42.8 landmarks/s; mean shared-hash fraction between different songs 1.13 % (max 3.08 %); 100 songs × 40 s: 169 826 rows, mean 1.68 rows per hash, p99 6, max 45, 37.6 % of hashes in ≥ 2 songs; largest hash < 2²⁵ ([05](05_FINGERPRINT_ALGORITHM.md) §7.4). Deviations from the plan text, approved with the plan: T-FP-14's bound is mean < 2 % and every pair < 5 % (not < 1 %); `posting_stats` is an array function in `evaluation/metrics.py`; `FingerprintGenerator` is exported lazily.
 
 ## 4. Dependencies and ordering notes
 
@@ -226,13 +228,13 @@ Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.
 **Objective.** Compact, deterministic fingerprints (FR-07, FR-08). *Most important algorithmic phase.*
 **Dependencies.** 05. **Specs.** [05](05_FINGERPRINT_ALGORITHM.md) §6–§8.
 
-**Tasks.** `pack_hash`/`unpack_hash`/`pack_hashes`; `generate_landmarks` (targets = earliest `fan_out` in zone; canonical sort; de-dup); `Fingerprint` with `to_bytes`/`from_bytes`; `FingerprintGenerator.generate/analyze`; `evaluation/synthetic.make_song`; `posting_stats` helper (pure function on arrays) and a hash-statistics report on a synthetic corpus; `plot_landmarks`.
-**Deliverables.** `fingerprint/hashing.py`, `fingerprint/generator.py`, tests (`evaluation/synthetic.py` was delivered in Phase 05).
+**Tasks.** `pack_hash`/`unpack_hash`/`pack_hashes`; `generate_landmarks` (targets = earliest `fan_out` in zone; canonical sort; de-dup); `Fingerprint` with `to_bytes`/`from_bytes`; `FingerprintGenerator.generate/analyze`; `posting_stats` helper (pure function on arrays) and a hash-statistics report on a synthetic corpus; `plot_landmarks`.
+**Deliverables.** `fingerprint/hashing.py`, `fingerprint/generator.py`, `Fingerprint.to_bytes`/`from_bytes`, `evaluation/metrics.posting_stats`, `plot_landmarks`, `experiments/hash_stats_report.py`, tests (`evaluation/synthetic.py` was delivered in Phase 05).
 **Required tests.** T-FP-01…17, T-VIS-04.
 **Acceptance criteria.**
 - Identical audio → identical fingerprints (repeatable); serialisation round trip bit-exact.
 - Hash layout, range checks, quantisation, and the worked example match [05](05_FINGERPRINT_ALGORITHM.md) §7; hashes < 2³¹.
-- Gain invariance and hop-shift equivariance hold at the specified levels; different songs share < 1 % of hashes.
+- Gain invariance and hop-shift equivariance hold at the specified levels; different synthetic songs share few hashes (T-FP-14: mean < 2 %, every pair < 5 %).
 - Collision-style statistics (posting-list lengths, multi-song share) are **measured and reported** on a synthetic corpus.
 - Fingerprints generate on several different synthetic songs.
 **Definition of done.** §1.3 + printed statistics reviewed by the owner.

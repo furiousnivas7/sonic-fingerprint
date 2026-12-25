@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phase 04 (`compute_spectrogram`, waveform/spectrogram plots) is committed on `phase-04-fft-spectrogram`, not yet pushed. Phase 05 (`detect_peaks`, `make_song`, `plot_peaks`) is implemented and tested on `phase-05-peak-detection`, awaiting owner review.** Phases 06–13 do not exist yet. Do not start Phase 06 until the owner has approved Phase 05 and your Phase 06 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phases 04 (`compute_spectrogram`) and 05 (`detect_peaks`, `make_song`) are committed and pushed on their branches, not yet merged. Phase 06 (`generate_landmarks`, `FingerprintGenerator`, fingerprint serialisation, `posting_stats`, `plot_landmarks`) is implemented and tested on `phase-06-fingerprint-hashing`, awaiting owner review.** Phases 07–13 do not exist yet. Do not start Phase 07 until the owner has approved Phase 06 and your Phase 07 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
@@ -25,7 +25,7 @@ Before implementing any feature, read the relevant documents in `docs/`. Precede
 ## Environment (read before running anything)
 
 - The default `python3` here is **3.10 — do not use it.** Use `/opt/homebrew/bin/python3.12`.
-- Create the virtual environment **outside** the repo: `~/.venvs/sonic-fingerprint`. Put databases, datasets, and result directories **outside** iCloud-managed folders (the repo is under `~/Documents`, which iCloud syncs).
+- Create the virtual environment **outside** the repo: `~/.venvs/sonic-fingerprint`. Put databases, datasets, and result directories **outside** iCloud-managed folders. The repository lives at **`~/dev/sonic-fingerprint`** (moved out of iCloud-synced `~/Documents` on 2026-12-24, OD-09); a copy left under `~/Documents/GitHub/` is stale — never work there.
 - **Disk space is critically low on this machine.** Run `df -h .` before installing or generating data; if free space is under 3 GB, stop and tell the owner. Never delete files you did not create to make room.
 - If a file read hangs or times out and `ls -lO` shows `dataless`, iCloud has evicted it. Do not retry in a loop: report it.
 - Lowest-version check (OD-08): use a throw-away **Python 3.11** env in the scratchpad (never in the repo) with every dependency pinned to its lower bound in `pyproject.toml`; on 3.12 the oldest scipy is not installable. Delete it afterwards.
