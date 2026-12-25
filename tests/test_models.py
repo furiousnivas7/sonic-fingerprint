@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 
 from sonic_fingerprint import models
-from sonic_fingerprint.errors import SonicFingerprintError
 
 
 def _prepared(n: int = 11025, sample_rate: int = 11025) -> models.PreparedAudio:
@@ -167,15 +166,6 @@ def test_peak_set_to_records_uses_axes_and_linear_magnitude() -> None:
     assert [r["magnitude"] for r in records] == pytest.approx([1.0, 0.1, 10 ** (-6 / 20)])
     assert all(set(r) == {"time", "frequency", "magnitude"} for r in records)
     assert all(type(value) is float for r in records for value in r.values())
-
-
-def test_methods_owned_by_later_phases_fail_loudly_not_silently() -> None:
-    """Contract stubs raise ``NotImplementedError`` (never return a wrong value)."""
-    with pytest.raises(NotImplementedError, match="Phase 06"):
-        _fingerprint().to_bytes()
-    with pytest.raises(NotImplementedError, match="Phase 06"):
-        models.Fingerprint.from_bytes(b"")
-    assert not issubclass(NotImplementedError, SonicFingerprintError)
 
 
 def test_protocols_describe_the_documented_methods() -> None:

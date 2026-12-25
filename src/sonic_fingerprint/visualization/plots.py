@@ -17,13 +17,18 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from sonic_fingerprint.models import AudioData, PeakSet, PreparedAudio, Spectrogram
+from sonic_fingerprint.config import FingerprintConfig
+from sonic_fingerprint.fingerprint.hashing import unpack_hash
+from sonic_fingerprint.models import AudioData, Fingerprint, PeakSet, PreparedAudio, Spectrogram
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
 DEFAULT_DB_RANGE = 80.0
 """Default range shown by :func:`plot_spectrogram`, in dB below the maximum (docs/07 section 11)."""
+
+DEFAULT_MAX_LANDMARKS = 200
+"""Default cap on segments drawn by :func:`plot_landmarks`, for legibility (docs/07 section 11)."""
 
 # Presentation only; these change no computed value.
 _WAVEFORM_LINE_WIDTH = 0.5
@@ -32,6 +37,9 @@ _FREQUENCY_LABEL = "Frequency (Hz)"
 _PEAK_MARKER = "x"
 _PEAK_MARKER_SIZE = 4.0
 _PEAK_COLOUR = "red"  # stands out against the default colour map at every level
+_LANDMARK_COLOUR = "white"
+_LANDMARK_LINE_WIDTH = 0.6
+_LANDMARK_ALPHA = 0.7
 
 
 def plot_waveform(audio: PreparedAudio | AudioData, ax: Axes | None = None) -> Axes:
@@ -129,6 +137,95 @@ def plot_peaks(spec: Spectrogram, peaks: PeakSet, ax: Axes | None = None) -> Axe
     axes.set_xlabel(_TIME_LABEL)
     axes.set_ylabel(_FREQUENCY_LABEL)
     return axes
+
+
+def plot_landmarks(
+    spec: Spectrogram,
+    peaks: PeakSet,
+    fingerprint: Fingerprint,
+    config: FingerprintConfig,
+    ax: Axes | None = None,
+    *,
+    max_landmarks: int = DEFAULT_MAX_LANDMARKS,
+) -> Axes:
+    """Draw the peaks and an anchor-to-target segment for each landmark.
+
+    Each segment is rebuilt from the fingerprint alone: :func:`unpack_hash` gives the
+    quantised anchor bin, target bin, and frame difference, and ``anchor_frames`` gives
+    the anchor frame, so nothing beyond the fingerprint is stored. With quantisation
+    steps above 1 a segment starts at the lower edge of its quantisation cell. When there
+    are more than ``max_landmarks`` landmarks an evenly spaced subset is drawn, so the
+    plot covers the whole clip.
+
+    Args:
+        spec: The spectrogram the fingerprint was built from; supplies the axes.
+        peaks: The peaks the fingerprint was built from; drawn by :func:`plot_peaks`.
+        fingerprint: The landmarks to draw.
+        config: The configuration that produced the fingerprint and the spectrogram.
+        ax: The ``Axes`` to draw on; a new figure is created when ``None``.
+        max_landmarks: Most segments to draw; at least 0.
+
+    Returns:
+        The ``Axes`` drawn on: the peak markers and one segment per drawn landmark.
+
+    Raises:
+        ValueError: ``max_landmarks`` is negative, the fingerprint's ``config_id`` differs
+            from ``config``'s, or the spectrogram was not computed with ``config``.
+    """
+    if max_landmarks < 0:
+        raise ValueError(f"max_landmarks must be at least 0, got {max_landmarks}")
+    if fingerprint.config_id != config.config_id:
+        raise ValueError(
+            f"fingerprint config_id {fingerprint.config_id} differs from the "
+            f"configuration's {config.config_id}"
+        )
+    if (spec.sample_rate, spec.n_fft, spec.hop_length) != (
+        config.sample_rate,
+        config.n_fft,
+        config.hop_length,
+    ):
+        raise ValueError("the spectrogram was not computed with this configuration")
+
+    from matplotlib.collections import (
+        LineCollection,
+    )  # lazy: optional dependency (docs/07 section 11)
+
+    axes = plot_peaks(spec, peaks, ax)
+    n = len(fingerprint)
+    if n > max_landmarks:
+        chosen = np.unique(np.round(np.linspace(0, n - 1, max_landmarks)).astype(np.int64))
+    else:
+        chosen = np.arange(n)
+    segments = []
+    for i in chosen.tolist():
+        f1_q, f2_q, dt_q = unpack_hash(int(fingerprint.hashes[i]), config)
+        anchor_frame = int(fingerprint.anchor_frames[i])
+        target_frame = anchor_frame + dt_q * config.dt_quant_frames
+        segments.append(
+            [
+                (_frame_time_s(spec, anchor_frame), _bin_hz(spec, f1_q * config.freq_quant_bins)),
+                (_frame_time_s(spec, target_frame), _bin_hz(spec, f2_q * config.freq_quant_bins)),
+            ]
+        )
+    axes.add_collection(
+        LineCollection(
+            segments,
+            colors=_LANDMARK_COLOUR,
+            linewidths=_LANDMARK_LINE_WIDTH,
+            alpha=_LANDMARK_ALPHA,
+        )
+    )
+    return axes
+
+
+def _frame_time_s(spec: Spectrogram, frame: int) -> float:
+    """Frame-centre time ``(k * H + N / 2) / fs`` in seconds (docs/05 section 3)."""
+    return (frame * spec.hop_length + spec.n_fft / 2) / spec.sample_rate
+
+
+def _bin_hz(spec: Spectrogram, bin_index: int) -> float:
+    """Bin frequency ``b * fs / N`` in Hz (docs/05 section 3)."""
+    return bin_index * spec.sample_rate / spec.n_fft
 
 
 def _spectrogram_extent(spec: Spectrogram) -> tuple[float, float, float, float]:

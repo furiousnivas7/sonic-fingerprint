@@ -5,7 +5,7 @@
 | **Document ID** | SF-06 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Depends on** | [03](03_TECHNICAL_SPECIFICATION.md), [05](05_FINGERPRINT_ALGORITHM.md) §7–§9 |
 | **Defines** | SQLite schema, indexes, constraints, transactions, duplicate handling, migrations, integrity checks |
 | **Delivered in** | Phase 07 (schema v1), Phase 11 (schema v2: recognition log) |
@@ -249,6 +249,8 @@ CREATE INDEX idx_recognition_log_time ON recognition_log (queried_at);
 
 Inputs: ≈ 84 landmarks per second of audio (synthetic prototype, [05](05_FINGERPRINT_ALGORITHM.md) Appendix A — to be re-measured on real music).
 
+*Phase 06 measurement (synthetic, `make_song`):* 42.8 landmarks/s ([05](05_FINGERPRINT_ALGORITHM.md) §6.2 notes), which would halve the rows and sizes below (500 songs × 200 s ≈ 4.3 M rows, ≈ 240 MB). The table keeps the design estimate until Phase 10 measures real music, whose density may differ in either direction.
+
 | Library | Rows | Table + 2 indexes (≈ 55 B/row, rough) |
 |---|---|---|
 | 100 songs × 200 s | ≈ 1.7 M | ≈ 90 MB |
@@ -262,7 +264,7 @@ Other expectations:
 - **Bulk insert:** `executemany` in 50 000-row chunks inside one transaction; expected hundreds of thousands of rows per second.
 - **Lookup:** a 5 s query has ≈ 400 distinct hashes → one `IN` statement (≤ 900 values); expected single- to low-double-digit milliseconds with a warm cache.
 - **Chunking:** SQLite's host-parameter limit is 999 in older builds and 32 766 in current ones; 900 is safe for both.
-- **Hash-space occupancy:** the prototype showed 14 % of hashes occurring in ≥ 2 songs at only 100 short songs; expect posting lists to lengthen as the library grows. This is the main driver of lookup cost and of false hits. If it hurts, options (Level 3, OD-04): stop-list over-popular hashes; make `fan_out` smaller; coarser quantisation.
+- **Hash-space occupancy:** the prototype showed 14 % of hashes occurring in ≥ 2 songs at only 100 short songs (37.6 % with Phase 06's `make_song`, whose notes sit on a semitone grid; [05](05_FINGERPRINT_ALGORITHM.md) §7.4); expect posting lists to lengthen as the library grows. This is the main driver of lookup cost and of false hits. If it hurts, options (Level 3, OD-04): stop-list over-popular hashes; make `fan_out` smaller; coarser quantisation.
 
 ## 10. Integrity checks
 
@@ -291,5 +293,5 @@ Method signatures are in [07](07_API_AND_MODULE_CONTRACTS.md) §7.
 | `lookup(hashes)` | `SELECT hash, song_id, anchor_frame FROM fingerprints WHERE hash IN (…)` per chunk; results concatenated and **sorted by `hash`** (then `song_id`, `anchor_frame`) in NumPy |
 | `lookup_linear(hashes)` | same with `NOT INDEXED` (benchmark only) |
 | `stats` | `SELECT COUNT(*), SUM(n_fingerprints), SUM(duration_s) FROM songs` |
-| `posting_stats` (evaluation) | `SELECT COUNT(*), COUNT(DISTINCT hash) …` and a histogram query |
+| `posting_stats` (evaluation) | `SELECT COUNT(*), COUNT(DISTINCT hash) …` and a histogram query — an optional SQL form, for large libraries, of the array function `evaluation.metrics.posting_stats` ([07](07_API_AND_MODULE_CONTRACTS.md) §4.7) |
 | `append_recognition_log` (v2) | `INSERT INTO recognition_log …` |

@@ -245,6 +245,14 @@ def generate_landmarks(peaks, cfg):
 
 (Vectorise after profiling; the loop is the specification of behaviour, not a performance requirement.)
 
+**Implementation notes (Phase 06).**
+
+- *Vectorised form.* `generate_landmarks` gathers the `j`-th target of every anchor at once, for `j = 0 … fan_out − 1` (target index `lo + j`, kept where `lo + j < hi`, with `hi` from `side="right"` as in the loop), then sorts by `(anchor_frame, hash)` and drops repeated pairs. Its output equals the loop above exactly; the tests compare it against a plain-Python copy of the loop for several songs, zones, fan-outs, and quantisation steps.
+- *Cost.* A 600 s synthetic song (5 074 peaks → 25 348 landmarks): 2.9 ms, against 21 ms for the loop (best of 5, Apple-silicon laptop, numpy 2.5.5). Not a bottleneck.
+- *Density (synthetic songs, `make_song`, default parameters).* 42.8 landmarks/s and 4.92 landmarks per peak (five seeds × 30 s); the bound is `fan_out = 5` per peak. This is about half the 84.3/s of Appendix A, whose generator gave twice as many peaks. Real music is measured in Phase 10.
+- *Steady tones repeat hashes.* A steady 1 kHz tone (3 s) gives 46 peaks and 215 landmarks but only 11 distinct hashes, because the same `(f1, f2, Δ)` recurs along a sustained partial. Tonal music will therefore lengthen some posting lists (§7.4, OD-04).
+- *Duplicates.* With the candidate quantisation of 1 a duplicate `(anchor_frame, hash)` pair cannot occur (peaks are unique by `(frame, bin)`); with coarser quantisation, two anchors in one frame whose bins quantise alike can produce one, and it is kept once.
+
 ## 7. Hash encoding (Phase 06)
 
 ### 7.1 Fields and quantisation
@@ -287,6 +295,18 @@ The packing is **injective** (a bijection between `(f1, f2, Δ)` triples in rang
 
 "Hash collisions are measured" (Phase 06 acceptance) therefore means measuring **posting-list statistics** on a real library: distinct hashes, mean/p99/max rows per hash, share of hashes occurring in ≥ 2 songs, and the mean number of *false* hits per query hash. Definitions in [08](08_TESTING_AND_EVALUATION.md) §4.3.
 
+**Measured in Phase 06 on synthetic songs** (`experiments/hash_stats_report.py`; synthetic audio only, not evidence about real music):
+
+| Measurement | Result |
+|---|---|
+| 100 songs × 40 s (seeds 1000–1099): rows, distinct hashes | 169 826 rows, 100 964 distinct |
+| Rows per hash: mean, p50, p99, max | 1.68, 1, 6, 45 |
+| Distinct hashes found in ≥ 2 songs | 37.6 % |
+| Largest hash | 30 443 905 (< 2²⁵) |
+| Shared-hash fraction between two different songs (20 songs × 30 s, 380 ordered pairs; distinct hashes of A also in B ÷ distinct hashes of A) | mean 1.13 %, p95 1.99 %, max 3.08 % |
+
+The sharing comes mostly from `make_song`'s semitone pitch grid: a probe that drew pitches continuously, otherwise identical, gave a mean of 0.07 % and a maximum of 0.51 %. Test T-FP-14's bound (mean < 2 %, every pair < 5 %) is set from this measurement; the 1 % first proposed was below what the generator produces. The query-based statistics (false hits per query hash) need matching and are measured from Phase 08 on.
+
 ### 7.5 Why not a cryptographic hash?
 
 A packed integer is smaller, faster to index, reversible (the explorer can draw landmarks from hashes), and its meaning is inspectable. A cryptographic digest would destroy that structure, give no benefit (we need equality, not secrecy), and cost space. (ADR-006.)
@@ -304,6 +324,13 @@ A packed integer is smaller, faster to index, reversible (the explorer can draw 
 Invariants: equal lengths; sorted and unique by `(anchor_frame, hash)`; every hash `< 2^31`; `anchor_frames ≥ 0`.
 
 **Serialisation** (`to_bytes` / `from_bytes`): an uncompressed `numpy.savez` archive (no pickle) with entries `format_version` (=1), `hashes`, `anchor_frames`, `n_peaks`, `duration_s`, `config_id`. Round trip is bit-exact. An unknown `format_version` or missing entry raises `SerializationError`.
+
+**Implementation notes (Phase 06).**
+
+- *Entries.* `format_version` and `n_peaks` are 0-d `int64`, `duration_s` 0-d `float64`, `config_id` a 0-d Unicode string, `hashes` 1-d `uint32`, `anchor_frames` 1-d `int32`. No entry is an object array, so nothing needs pickle; `numpy.savez` gets no `allow_pickle` argument (numpy 1.26 would store it as an extra entry).
+- *Reading.* `from_bytes` loads with `numpy.load(allow_pickle=False)` and raises `SerializationError` (message prefix `not a valid serialised fingerprint:`) for: bytes that are not a `.npz` archive (including a bare `.npy` array and truncated data); a missing **or extra** entry; an unknown version; an entry of another dtype kind, shape, or (for the two arrays) exact dtype; unequal lengths; landmarks not sorted and unique by `(anchor_frame, hash)`; a hash ≥ 2³¹; a negative anchor frame; a negative `n_peaks`; a non-finite or negative `duration_s`. A pickled (object) entry is refused without being unpickled. Returned arrays are read-only.
+- *Bytes are not stable across calls.* `numpy.savez` stamps each zip entry with the time of writing, so two serialisations of one fingerprint can differ in bytes; they decode to identical fields. "Bit-exact" refers to the decoded fields, which is all that storage and matching rely on.
+- *Size.* 8 bytes per landmark plus a fixed ≈ 1.6 kB of archive overhead (measured: 1 620 bytes for an empty fingerprint); about 9 bytes per landmark for a 40 s synthetic song.
 
 ## 9. Matching (Phase 08)
 
@@ -502,7 +529,7 @@ Setup: 100 synthetic "songs" of 40 s; queries are excerpts starting at arbitrary
 
 What it taught the specification: (a) the 25-bit layout holds; (b) a sliding-window vote on integer offsets works; (c) the chance tail of best-song votes is high enough that `min_votes = 15` is unsafe, motivating 20 and, more importantly, calibration (§11); (d) the estimated storage in [06](06_DATABASE_DESIGN.md) §9 rests on ≈ 84 landmarks/s, which **must be re-measured on real music**.
 
-*Note (Phase 05).* The prototype's song generator was not kept. `evaluation.synthetic.make_song`, adopted for tests ([08](08_TESTING_AND_EVALUATION.md) §6.6), gives 8.7 peaks/s with the same parameters, against 17.0 here, so the table above cannot be reproduced with it. The figures that rest on this table (≈ 84 landmarks/s, the storage estimate in [06](06_DATABASE_DESIGN.md) §9, and the chance-vote tail behind `min_votes`) should be re-measured with `make_song` in Phases 06 and 08, and on real music in Phase 10.
+*Note (Phase 05).* The prototype's song generator was not kept. `evaluation.synthetic.make_song`, adopted for tests ([08](08_TESTING_AND_EVALUATION.md) §6.6), gives 8.7 peaks/s with the same parameters, against 17.0 here, so the table above cannot be reproduced with it. The figures that rest on this table (≈ 84 landmarks/s, the storage estimate in [06](06_DATABASE_DESIGN.md) §9, and the chance-vote tail behind `min_votes`) should be re-measured with `make_song` in Phases 06 and 08, and on real music in Phase 10. *Phase 06:* `make_song` gives 42.8 landmarks/s (§6.2 notes), so the synthetic storage estimate halves; the chance-vote tail is re-measured in Phase 08.
 
 ## Appendix B — Pseudocode for the whole fingerprinting path
 
