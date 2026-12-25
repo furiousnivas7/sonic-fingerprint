@@ -125,9 +125,9 @@ class Fingerprint:
     config_id: str                         # FingerprintConfig.config_id
     # invariants: equal length; sorted and unique by (anchor_frames, hashes)
     def __len__(self) -> int: ...
-    def to_bytes(self) -> bytes: ...                       # np.savez, allow_pickle=False
+    def to_bytes(self) -> bytes: ...                       # uncompressed np.savez; no object arrays
     @classmethod
-    def from_bytes(cls, data: bytes) -> "Fingerprint": ...  # raises SerializationError
+    def from_bytes(cls, data: bytes) -> "Fingerprint": ...  # np.load(allow_pickle=False); raises SerializationError
 
 @dataclass(frozen=True, slots=True)
 class AnalysisArtifacts:                   # everything the Fingerprint Explorer needs
@@ -277,6 +277,12 @@ def generate_landmarks(peaks: PeakSet, config: FingerprintConfig) -> tuple[npt.N
 
 `pack_hash`/`unpack_hash` accept Python ints; a vectorised `pack_hashes(f1: NDArray, f2: NDArray, dt: NDArray, config) -> NDArray[np.uint32]` exists for the generator and must agree element-wise with `pack_hash` (test `T-FP-02`).
 
+Details fixed in Phase 06:
+
+- `pack_hash`, `unpack_hash`: a non-integer argument raises `TypeError` (they use `operator.index`; nothing is rounded). `unpack_hash` raises `FingerprintError` for `h < 0` or `h ≥ 2^(2F+D)`. The `FingerprintError` message is `hash field {field} = {value} is outside 0..{maximum} ({bits} bits)`, with `field` one of `f1`, `f2`, `dt` and `value` the *quantised* value.
+- `pack_hashes`: accepts any integer dtype and returns a new `uint32` array of the same shape; a non-integer dtype raises `TypeError`, unequal shapes `ValueError`, an out-of-range field `FingerprintError` naming the first offending value.
+- `generate_landmarks`: returns read-only arrays (§1); fewer than two peaks give empty `uint32`/`int32` arrays, not an error. Its output equals the [05](05_FINGERPRINT_ALGORITHM.md) §6.2 loop exactly (tested against a plain-Python copy of it).
+
 ### 4.6 `evaluation/synthetic.py` (test support, not a pipeline stage)
 
 ```python
@@ -287,6 +293,26 @@ def make_song(seed: int, duration_s: float, sample_rate: int) -> npt.NDArray[np.
 ```
 
 Synthetic songs validate correctness and plumbing only; no claim about real music may rest on them ([08](08_TESTING_AND_EVALUATION.md) §1).
+
+### 4.7 `evaluation/metrics.py` — index statistics (Phase 06)
+
+```python
+@dataclass(frozen=True, slots=True)
+class PostingStats:
+    n_rows: int                     # fingerprint rows
+    n_distinct_hashes: int
+    mean_postings: float            # n_rows / n_distinct_hashes
+    p50_postings: int               # nearest rank (numpy "inverted_cdf"): a length that occurs
+    p99_postings: int
+    max_postings: int
+    share_hashes_multi_song: float  # distinct hashes found in >= 2 songs / n_distinct_hashes
+
+def posting_stats(hashes: npt.NDArray[np.integer], song_ids: npt.NDArray[np.integer]) -> PostingStats:
+    """08 §4.3 statistics of a set of rows (one row = one landmark of one song). Independent of row order.
+    Raises ValueError if the arrays are empty, not 1-d, of unequal length, or not integer."""
+```
+
+A pure function over arrays, so it needs no database: Phase 06 applies it to fingerprints built in memory, and evaluation code applies it to a library's rows from Phase 07 on. The two query-based statistics of [08](08_TESTING_AND_EVALUATION.md) §4.3 (`false_hits_per_query_hash`, `hit_precision`) need matching and come in Phase 10, with the accuracy metrics.
 
 ## 5. Protocols (`models.py` or `matching/protocols.py`)
 
@@ -416,6 +442,8 @@ class Recognizer:
 
 `__version__`, `Recognizer`, `EngineConfig`, `AudioConfig`, `FingerprintConfig`, `MatchingConfig`, `LibraryConfig`, `RecognitionResult`, `MatchStatus`, `MatchCandidate`, `Song`, `Fingerprint`, `AudioData`, `load_audio`, `FingerprintGenerator`, `SonicFingerprintError` and the exception subclasses. Importing the package must be cheap and must not import matplotlib or streamlit.
 
+Names whose modules import SciPy (from Phase 06: `FingerprintGenerator`) are exported **lazily** through a module-level `__getattr__` (PEP 562): `sonic_fingerprint.FingerprintGenerator` and `from sonic_fingerprint import FingerprintGenerator` work as usual, and the name is in `__all__` and `dir()`, but SciPy is imported on first access rather than by `import sonic_fingerprint` (measured: 115 ms import without SciPy, against about 585 ms with an eager import). An unknown attribute raises `AttributeError`.
+
 ## 10. CLI contract (`main.py`)
 
 Entry points: `sonic-fingerprint` and `python -m sonic_fingerprint`. Global options: `--db PATH`, `--config PATH`, `--log-level LEVEL`, `--version`.
@@ -445,6 +473,8 @@ def plot_landmarks(spec: Spectrogram, peaks: PeakSet, fingerprint: Fingerprint, 
                    ax: "Axes | None" = None, *, max_landmarks: int = 200) -> "Axes":
     """Draws anchor→target segments reconstructed with unpack_hash + anchor_frames (no extra storage)."""
 ```
+
+`plot_landmarks` rules (Phase 06): it first calls `plot_peaks` (so the peak markers and limits are set), then adds one `LineCollection`. A segment runs from `(times(anchor_frame), f1_q · freq_quant_bins)` to `(times(anchor_frame + dt_q · dt_quant_frames), f2_q · freq_quant_bins)`, with times and frequencies from the [05](05_FINGERPRINT_ALGORITHM.md) §3 formulas; with quantisation steps above 1 a segment starts at the lower edge of its quantisation cell. With more than `max_landmarks` landmarks it draws the evenly spaced subset `round(linspace(0, n − 1, max_landmarks))`, so the drawing spans the whole clip; `max_landmarks = 0` draws no segment. It raises `ValueError` if `max_landmarks < 0`, if `fingerprint.config_id != config.config_id`, or if the spectrogram's `(sample_rate, n_fft, hop_length)` differ from the configuration's.
 
 ## 12. Contract change process
 

@@ -79,7 +79,7 @@ An **ROC-style curve** (recall vs FAR) is produced by sweeping `min_votes` (and 
 
 ### 4.3 Index statistics (hash "collision" measurements, Phase 06/10)
 
-Computed from a built library (`FingerprintRepository.posting_stats()` in evaluation code):
+Computed by `evaluation.metrics.posting_stats(hashes, song_ids)` ([07](07_API_AND_MODULE_CONTRACTS.md) §4.7; Phase 06) over a library's rows: fingerprints built in memory in Phase 06, the repository's rows from Phase 07 on. The last two rows need queries and matching and come in Phase 10.
 
 | Statistic | Meaning |
 |---|---|
@@ -328,10 +328,10 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-FP-08 | `len ≤ fan_out · n_peaks`; last anchors have fewer targets | 06 |
 | T-FP-09 | Sorted and unique by `(anchor_frame, hash)` | 06 |
 | T-FP-10 | Same audio, repeated runs → identical arrays | 06 |
-| T-FP-11 | Serialisation round trip bit-exact; bad version/missing entry → `SerializationError` | 06 |
+| T-FP-11 | Serialisation round trip bit-exact; bad version/missing entry → `SerializationError` (and every other malformed archive of [05](05_FINGERPRINT_ALGORITHM.md) §8 notes) | 06 |
 | T-FP-12 | Gain invariance: `x` and `0.37·x` give identical fingerprints | 06 |
-| T-FP-13 | Shift by `m·H` samples: ≥ 95 % interior landmarks reappear at frame `+m` (provisional) | 06 |
-| T-FP-14 | Different synthetic songs share < 1 % of hashes (provisional) | 06 |
+| T-FP-13 | Shift by `m·H` samples (zeros prepended, or samples cropped from the start): ≥ 95 % interior landmarks reappear at frame `±m` (provisional). *Interior:* anchor frame at least `peak_neighborhood_frames // 2 + target_dt_max_frames` (147) frames inside both the original and the shifted audio | 06 |
+| T-FP-14 | Different synthetic songs (20 × 30 s): mean shared-hash fraction < 2 %, every pair < 5 % (provisional; bound from the measurement in [05](05_FINGERPRINT_ALGORITHM.md) §7.4) | 06 |
 | T-FP-15 | Too few peaks → empty `Fingerprint`, no crash | 06 |
 | T-FP-16 | `Fingerprint.config_id` equals the generator's | 06 |
 | T-FP-17 | All hashes `< 2^31` and fit `uint32` | 06 |

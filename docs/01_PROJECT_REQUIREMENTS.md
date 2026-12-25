@@ -5,7 +5,7 @@
 | **Document ID** | SF-01 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze (see [09](09_DEVELOPMENT_ROADMAP.md) §2) |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-24 |
 | **Audience** | Implementing engineer (Claude Code / Opus), reviewer (project owner) |
 | **Authority** | Highest-precedence document. If any other document contradicts this one, this one wins and the other is wrong. |
 
@@ -171,7 +171,7 @@ The release is accepted only when **all** of the following hold. Numeric targets
 ## 9. Constraints and assumptions
 
 - Single developer machine (MacBook, Apple silicon). The default `python3` on the machine is 3.10, so commands in these docs name `python3.12` explicitly ([03](03_TECHNICAL_SPECIFICATION.md) §6).
-- **Disk and iCloud hazard (observed during specification).** The machine's disk was ~100 % full, and the repository lives in `~/Documents`, which is synchronised by iCloud Drive ("Desktop & Documents"). Under disk pressure macOS evicted files in the repo — including `LICENSE` and freshly written documents — into cloud-only placeholders that could not be read back. Consequently the virtual environment, the library database, and all datasets must live **outside** iCloud-managed folders, and ≥ 5 GB of free disk is required before Phase 01 ([03](03_TECHNICAL_SPECIFICATION.md) §6.4).
+- **Disk and iCloud hazard (observed during specification).** The machine's disk was ~100 % full, and the repository lives in `~/Documents`, which is synchronised by iCloud Drive ("Desktop & Documents"). Under disk pressure macOS evicted files in the repo — including `LICENSE` and freshly written documents — into cloud-only placeholders that could not be read back. Consequently the virtual environment, the library database, and all datasets must live **outside** iCloud-managed folders, and ≥ 5 GB of free disk is required before Phase 01 ([03](03_TECHNICAL_SPECIFICATION.md) §6.4). *Update 2026-12-24:* the repository itself has moved to `~/dev/sonic-fingerprint`, outside iCloud (OD-09).
 - Real evaluation audio must be obtained from licensed sources; choosing them is open decision OD-07, resolved at the start of Phase 10.
 - The project is MIT-licensed (`LICENSE` already present).
 
