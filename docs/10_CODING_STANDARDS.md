@@ -5,7 +5,7 @@
 | **Document ID** | SF-10 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2027-01-01 |
 | **Depends on** | [02](02_SYSTEM_ARCHITECTURE.md), [03](03_TECHNICAL_SPECIFICATION.md), [07](07_API_AND_MODULE_CONTRACTS.md) |
 | **Applies to** | All code in `src/`, `app/`, `tests/`, `experiments/` |
 
@@ -37,7 +37,7 @@ These rules are requirements, not suggestions. A review that finds a violation s
 - **PEP 8**, enforced by `ruff format` (line length 100) and `ruff check`.
 - Ruff rule selection (`pyproject.toml`): `E, F, W, I, N, UP, B, C4, SIM, RUF, NPY, PTH, T20, PLR2004, D`.
   - `T20` flags `print`; `PLR2004` flags magic values in comparisons; `D` enforces docstrings with `convention = "google"`.
-  - Per-file ignores: `tests/**` ignore `D` and `PLR2004`; `src/sonic_fingerprint/main.py` ignores `T20`; `experiments/**` ignores `T20` (demo and experiment scripts report to stdout; they are not part of the package, and T-ARCH-04 still forbids `print` in `src/`).
+  - Per-file ignores: `tests/**` ignore `D` and `PLR2004`; `src/sonic_fingerprint/main.py` and `src/sonic_fingerprint/evaluation/__main__.py` (the evaluation command line, Phase 10) ignore `T20`; `experiments/**` ignores `T20` (demo and experiment scripts report to stdout; they are not part of the package, and T-ARCH-04 still forbids `print` in `src/`).
   - Third-party packages without type information (currently `soundfile` and `scipy`) get a `[[tool.mypy.overrides]]` entry with `ignore_missing_imports = true`; code that uses them annotates the returned values explicitly so `Any` does not spread.
 - Naming: `snake_case` functions/variables, `PascalCase` classes, `UPPER_SNAKE_CASE` module constants, leading underscore for private names. Names carry units where ambiguity exists: `duration_s`, `sample_rate`, `freq_hz`, `hop_length` (samples), `offset_frames`.
 - Imports: standard library, third party, first party (ruff `I` sorts them). Absolute imports within the package.
@@ -71,7 +71,7 @@ These rules are requirements, not suggestions. A review that finds a violation s
 ## 7. Logging
 
 - `log = logging.getLogger(__name__)` per module; lazy formatting (`log.info("registered %s", name)`), never f-strings in log calls.
-- The library never configures logging and never calls `print` (`T-ARCH-04`). Only `main.py` and `app/` may configure logging; only `main.py` prints results.
+- The library never configures logging and never calls `print` (`T-ARCH-04`). Only `main.py`, `evaluation/__main__.py` and `app/` may configure logging; only the two command lines, `main.py` and `evaluation/__main__.py`, print results.
 - Levels and content rules: [03](03_TECHNICAL_SPECIFICATION.md) §8. Never log audio samples or full hash arrays at INFO or above.
 
 ## 8. Performance and numerical code

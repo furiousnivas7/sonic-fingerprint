@@ -5,7 +5,7 @@
 | **Document ID** | SF-09 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-25 |
+| **Last updated** | 2027-01-01 |
 | **Depends on** | all other documents |
 | **Defines** | The 13 implementation phases, the Specification Freeze gate, status tracking, traceability |
 
@@ -80,7 +80,7 @@ A freeze does **not** fix every parameter permanently. Parameters in [05](05_FIN
 3. **MP3 policy:** decode with SoundFile/libsndfile only (verified: MP3 supported in the design-time environment); no FFmpeg dependency (ADR-016). *Confirm.*
 4. **Candidate thresholds** (`min_votes = 20`, etc.) are derived from synthetic audio and will be recalibrated on real data in Phase 10. *Confirm that this is acceptable as a starting point.*
 5. **Level 2 acceptance numbers** ([01](01_PROJECT_REQUIREMENTS.md) §8: 95 % / 80 % / FAR ≤ 1 % …). *Confirm or adjust once, now.*
-6. **Evaluation data sources** (OD-07) may be decided later, but must be decided before Phase 10.
+6. **Evaluation data sources** (OD-07) may be decided later, but must be decided before Phase 10. *Decided 2027-01-01: Jamendo.*
 
 ## 3. Status board
 
@@ -92,13 +92,14 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 | 01 | Project foundation & architecture | ✅ | ✅ | ✅ | ✅ (`dd1fabc`; merged to `main`, PR #2) | ⬜ |
 | 02 | Audio ingestion & validation | ✅ | ✅ | ✅ (owner approved) | ✅ (`2f9ade2`…`14d0e88`; merged to `main`, PR #3) | ⬜ |
 | 03 | Audio preprocessing | ✅ | ✅ | ✅ (owner approved) | ✅ (`698a259`…`b112fc6`; merged to `main`, PR #4) | ⬜ |
-| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (owner approved) | ✅ (`bbb9c02`…`72885eb`; pushed, not merged to `main`) | ⬜ |
-| 05 | Frequency peak detection | ✅ | ✅ | ✅ (owner approved) | ✅ (`a3bb866`…`136d27d`; pushed, not merged to `main`) | ⬜ |
-| 06 | Fingerprint generation & hashing | ✅ | ✅ | ✅ (owner approved) | ✅ (`ba3a0e3`…`31c9ca9`; pushed, not merged to `main`) | ⬜ |
-| 07 | Fingerprint database & indexing | ✅ | ✅ | ✅ (owner approved) | ✅ (`3816342`…`06d01d7`; pushed, not merged to `main`) | ⬜ |
-| 08 | Song matching engine (+ CLI) | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
-| 09 | Confidence scoring & robustness | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 10 | Evaluation & benchmarking | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 04 | FFT & spectrogram | ✅ | ✅ | ✅ (owner approved) | ✅ (`bbb9c02`…`72885eb`; merged to `main`, PR #5) | ⬜ |
+| 05 | Frequency peak detection | ✅ | ✅ | ✅ (owner approved) | ✅ (`a3bb866`…`136d27d`; merged to `main`, PR #6) | ⬜ |
+| 06 | Fingerprint generation & hashing | ✅ | ✅ | ✅ (owner approved) | ✅ (`ba3a0e3`…`31c9ca9`; merged to `main`, PR #7) | ⬜ |
+| 07 | Fingerprint database & indexing | ✅ | ✅ | ✅ (owner approved) | ✅ (`3816342`…`06d01d7`; merged to `main`, PR #8) | ⬜ |
+| 08 | Song matching engine (+ CLI) | ✅ | ✅ | ✅ (owner approved) | ✅ (`c94c82b`…`ebc4173`; merged to `main`, PR #9) | ⬜ |
+| 09 | Confidence scoring & robustness | ✅ | ✅ | ✅ (owner approved) | ✅ (`c66c1c8`…`37431d1`; pushed, not merged to `main`) | ⬜ |
+| 10a | Evaluation tooling | ✅ | ✅ | ✅ (awaiting owner review) | ⬜ | ⬜ |
+| 10b | Real-music evaluation & benchmarking | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 11 | Application interface | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 12 | Testing, optimisation & reliability | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 13 | Documentation, release & publication | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -118,6 +119,10 @@ Update with evidence (test output summary, commit hash, tag). Initial state:
 *Phase 07:* 614 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning); both interpreters link SQLite 3.55.0, so older SQLite libraries are untested. `ruff`, `ruff format --check`, `mypy --strict src` clean; `database/schema.py` coverage 100 %, `database/repository.py` 99 % (the one uncovered line logs a warning when a file system refuses WAL). Required tests T-DB-01…14 and 16…20 pass, plus the open rules (a missing file with `create=False`, an empty file, a folder, a non-SQLite file and another application's SQLite file, both left byte-identical and not switched to WAL, a missing config id, a lock held during identification), the migration runner on a pretend schema 2 (backup, no backup, refusing to overwrite an earlier backup, a failed script leaving version and data unchanged, a failed creation leaving an empty file), `KeyboardInterrupt` between insert chunks, query dtypes and impossible hash values, and a generated song whose lookup returns every one of its landmarks. 27 of 27 mutations of the new code are caught (foreign keys, both rollbacks, lookup chunking, `NOT INDEXED`, both configuration guards, the count check, the newer-schema and foreign-file guards, where `user_version` is set, sorting, read-only output, impossible hashes, duplicate detection, busy mapping, the timing and case folding of the same-title warning, backup creation and overwrite, re-run migrations, empty fingerprints, a dropped row, SQLite's integrity result, the creation transaction, migration numbering and completeness); one further candidate survived because the clause it removed (excluding the song's own SHA-256 from the same-title query) was redundant, and that clause was deleted. A wheel built from the tree contains `001_initial.sql`. Synthetic library (`experiments/db_lookup_report.py`; not evidence about real music): 100 songs × 40 s, 169 826 rows in 8.1 MB (48 B per row), 189 000 rows/s inserted; for twenty 5 s excerpts the indexed lookup took a median 0.36 ms and the `NOT INDEXED` scan 15.7 ms, with identical rows; the lookup plan is `SEARCH fingerprints USING COVERING INDEX idx_fingerprints_hash_cover`. Deviations, approved with the plan: the `skip` half of T-DB-05 is `Recognizer`'s (T-E2E-05, Phase 08); T-DB-19 runs in the fast suite with a shortened busy timeout.
 
 *Phase 08:* 699 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning). `ruff`, `ruff format --check`, `mypy --strict src` clean; `matching/matcher.py`, `engine.py` and `main.py` coverage 100 %. Required tests T-MT-01…06, 08, 12…16 and T-E2E-01, 02, 04, 05 pass, plus the window and mode tie rules, pairing of repeated hashes, the decision rule's order, the score on `best` only, songs missing from the catalogue, `InMemoryIndex` validation, the duplicate policy from the argument and from the configuration, the landmark minimum, file and file-object sources, the `SONIC_FP_DB` and `db_path` overrides, a library from another configuration, persistence across recognizers, every CLI exit code (0–7) with one-line errors and a traceback only at `DEBUG`, and the lazy `Recognizer` export. 27 of 28 mutations of the new code are caught (window width, window and mode ties, offset sign, ranking ties, the ratio rule, `top_k`, unique landmarks, scores on non-best candidates, missing catalogue songs, the config check, read-only rows, offset seconds, both duplicate policies, the landmark minimum, the `load` timing, the `db_path` override, `file_path`, the duplicate and verify exit codes, the DEBUG-only traceback, `--top`, JSON enums, the skip line, a stage name, an eager `Recognizer` import); the survivor (`v1 < min_votes` changed to `<=`) is the boundary that T-MT-10 tests in Phase 09. Synthetic library (`experiments/match_report.py`; not evidence about real music): 100 songs × 30 s; 100 of 100 known 5 s excerpts at random sample offsets identified (96 `STRONG_MATCH`, 4 `WEAK_MATCH`), best votes 39–218 (median 109), runner-up at most 18, offset error at most 0.80 frames; 100 of 100 unknown 5 s clips `NO_MATCH`, chance votes at most 16 against `min_votes` 20; `identify_audio` median 4.5 ms per 5 s clip (lookup 0.37 ms, voting 1.15 ms). The chance-vote margin (16 vs 20) is small and synthetic; thresholds are calibrated on real music in Phase 10 (EXP-07), not here.
+
+*Phase 09:* 811 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning; ffmpeg present, so the `ffmpeg` tests ran). `ruff`, `ruff format --check`, `mypy --strict src` clean; `evaluation/augment.py` coverage 100 %. Required tests T-MT-07, 09, 10, 11, T-EV-03…06, 10 and T-E2E-03, 06 pass: every status boundary (19/20/49/50 votes, a ratio of exactly 2.0 accepted and 40/21 rejected, rule order) with hand-built fingerprints so each vote count is exact; the score formula, its range, monotonicity and 0 for every `NO_MATCH`; 20 unknown songs rejected; a same-song duplicate (gain −0.1 dB, and 40 dB noise) gives `ambiguous_candidates`; SNR within 0.1 dB (white and pink, +20 to −5 dB), pink falling 3 dB per octave; exact gain and clipping; exact crop lengths and seeded reproducibility; band-pass ≥ 30 dB down one octave out; MP3 round trips at 128 and 64 kbps with the bitrate honoured at 44.1 kHz. T-E2E-06 measured 34/40 (85 %) against the 80 % bar; T-E2E-03 rejected 40 of 40 unknown clips. 21 of 21 mutations caught (SNR and gain dB factors, pink shaping and DC, silent and unknown-kind checks, clipping, crop length and bound, filter order and direction, band check, bitrate, decode rate, all three status boundaries, rule order, both score terms), including the Phase 08 survivor. Synthetic robustness (`experiments/results/SYN-ROBUST_synthetic_20261231T171843Z_ebc4173.json`; not evidence about real music; calibrates nothing): 100 songs × 30 s, 100 queries per condition, no misidentification and no false accept in any condition (unknown clips: best votes at most 16, clean or with 10 dB noise); identical results on numpy 1.26/scipy 1.11.1 and numpy 2.5/scipy 1.18.1, and on a re-run. Deviations, approved with the plan: `reencode_mp3` takes an array; `reverb` and `speed_change` moved to Phase 10.
+
+*Phase 10a:* 1036 tests pass on Python 3.12.16 (latest dependencies) and on Python 3.11.13 with numpy 1.26.0, scipy 1.11.1, soundfile 0.12.1, and matplotlib 3.8.0, with no skips (the same matplotlib 3.8.0 warning). `ruff`, `ruff format --check`, `mypy --strict src` clean; every module in `evaluation/` has 100 % coverage (total 99 %). Required tests T-EV-01, 02, 07, 08, 09, 11, 12, 13 and 19 pass: outcome classification and accuracy summaries; Wilson intervals equal to SciPy's `binomtest(...).proportion_ci(method="wilson")` over a grid, exact at 0 and n; manifest loading rejects every malformed row with its line number; the split is deterministic, disjoint and balanced by genre; excerpts are reproducible, never run past the end, and re-drawn from silence; nearest-rank percentiles; an indexed and a linear library return the same rows; `speed_change` lengths and pitch; reverb RT60 within 10 % by Schroeder integration. Also tested: every scenario definition, every condition, the threshold grid, the test-pool guard (a second run with the same configuration is refused), a changed audio file refused, reproducible CLI results, and the Jamendo script's licence filter, selection and URL (no network). 35 of 35 mutations of the new code are caught. The EV-02 result on a synthetic set is identical on numpy 1.26/scipy 1.11.1 and numpy 2.5/scipy 1.18.1. A smoke run of all 17 scenarios on 30 synthetic songs checked the plumbing only; it is not evidence about real music, and no result file was committed. Deviations, approved with the plan: Phase 10 split into 10a and 10b; `evaluation/scenarios.py` and `evaluation/__main__.py` added; false accepts counted over unknown queries at every length. Spec amendments awaiting owner review: the evaluation CLI runs `git` for the result's commit id ([03](03_TECHNICAL_SPECIFICATION.md) §11); `evaluation/__main__.py` may print ([10](10_CODING_STANDARDS.md) §7); manifest `file` and `genre` columns ([08](08_TESTING_AND_EVALUATION.md) §6.2); EXP-08's spectral-whitening variant is not implemented.
 
 ## 4. Dependencies and ordering notes
 
@@ -302,19 +307,38 @@ Common to all phases: work on branch `phase-NN-<slug>`; follow §1; satisfy §1.
 **Objective.** Measure whether it actually works, on licensed real audio, reproducibly (FR-16, FR-17).
 **Dependencies.** 09. **Specs.** [08](08_TESTING_AND_EVALUATION.md) §4–§8; [05](05_FINGERPRINT_ALGORITHM.md) §13.
 
-**Tasks.**
-1. **Resolve OD-07** with the owner: choose sources; verify and record every track's licence; build `data/manifests/tracks.csv`; download audio outside iCloud; verify checksums.
-2. Implement `evaluation/dataset.py` (manifest validation, seeded split, query generation), `metrics.py` (outcomes, Wilson intervals, top-k, posting statistics), `benchmark.py`, the `evaluation run` command, and result-file writing.
-3. Run EXP-01…EXP-08 on the **dev** pool (OAT + one joint confirmation); close each with a result file and an ADR entry; calibrate thresholds (EXP-07); freeze parameters.
-4. Rebuild libraries with frozen parameters; run EV-01…EV-08 on **dev**, then **test exactly once**.
-5. Benchmark indexed vs linear lookup and latency (EXP-09 / EV-08); fill measured values into the size/latency estimates.
-6. Draft `docs/limitations.md` and `docs/evaluation-results.md` from result files.
+Split (owner-approved, 2027-01-01) into two halves of five commits each, because only the second needs real music:
 
-**Deliverables.** Manifest, evaluation package, `experiments/results/*.json`, ADR updates, draft results and limitations docs.
-**Required tests.** T-EV-01, 02, 07, 08, 09, 11, 12, 13 (+ all earlier tests still pass).
+#### Phase 10a — Evaluation tooling
+
+**Tasks.**
+1. Add `reverb` and `speed_change` to `evaluation/augment.py` (deferred from Phase 09).
+2. Implement `evaluation/dataset.py` (manifest validation, file check, seeded split, query generation), the accuracy part of `metrics.py` (outcomes, Wilson intervals, top-k, offset error, latency percentiles, hit statistics), `benchmark.py` (timing, index parity, environment), `scenarios.py` (EV-01…08, EXP-01…09 as data, the runner, the EXP-07 threshold grid) and the `python -m sonic_fingerprint.evaluation` command line with result-file writing ([07](07_API_AND_MODULE_CONTRACTS.md) §4.9–§4.12).
+3. Write the Jamendo download script `experiments/fetch_jamendo.py` (OD-07); it needs the owner's client id and runs in 10b.
+
+**Deliverables.** The evaluation package and command line, the download script, contracts in 07, specification updates in 08.
+**Required tests.** T-EV-01, 02, 07, 08, 09, 11, 12, 13, 19 (+ all earlier tests still pass).
+**Acceptance criteria.**
+- Every scenario runs end to end on a manifest of generated songs; a re-run reproduces every accuracy number exactly.
+- Metrics are hand-checked on small examples; Wilson intervals match an independent implementation.
+- Indexed and linear lookups return identical rows on a built library.
+- The test pool is refused a second run per configuration.
+**Definition of done.** §1.3 + owner review.
+
+#### Phase 10b — Real-music evaluation
+
+**Tasks.**
+1. Run `experiments/fetch_jamendo.py` (OD-07, Jamendo): record every track's licence; commit `data/manifests/tracks.csv`; keep audio outside iCloud; verify checksums.
+2. Run EXP-01…EXP-08 on the **dev** pool (OAT + one joint confirmation); close each with a result file and an ADR entry; calibrate thresholds (EXP-07); freeze parameters.
+3. Rebuild libraries with frozen parameters; run EV-01…EV-08 on **dev**, then **test exactly once**.
+4. Benchmark indexed vs linear lookup and latency (EXP-09 / EV-08); fill measured values into the size/latency estimates.
+5. Draft `docs/limitations.md` and `docs/evaluation-results.md` from result files.
+
+**Deliverables.** Manifest, `experiments/results/*.json`, ADR updates, draft results and limitations docs.
+**Required tests.** All earlier tests still pass; `realdata` checks of the manifest.
 **Acceptance criteria.**
 - Dataset documented with sources and licences; results reproduce from a documented command (same numbers on re-run).
-- Metrics computed per [08](08_TESTING_AND_EVALUATION.md) §4 with confidence intervals; hand-checked on a small example.
+- Metrics computed per [08](08_TESTING_AND_EVALUATION.md) §4 with confidence intervals.
 - Indexed and linear scan return identical hits; the speed-up at each library size is reported.
 - Provisional acceptance criteria AC-03…AC-07 each marked pass/fail **with the measured value**; failures documented, not hidden.
 - Performance limitations documented.

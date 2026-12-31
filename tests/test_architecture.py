@@ -201,11 +201,17 @@ def test_t_arch_03_every_rule_names_a_real_module() -> None:
         assert prefix.split(".")[0] in existing, prefix
 
 
-def test_t_arch_04_no_print_in_src_except_main() -> None:
-    """T-ARCH-04: no ``print(`` call in ``src/`` except ``main.py``."""
+PRINTING_MODULES = {
+    PACKAGE_ROOT / "main.py",  # the command line
+    PACKAGE_ROOT / "evaluation" / "__main__.py",  # the evaluation command line (Phase 10)
+}
+
+
+def test_t_arch_04_no_print_in_src_except_the_command_lines() -> None:
+    """T-ARCH-04: no ``print(`` call in ``src/`` except the two command-line modules."""
     offenders = []
     for path in _source_files():
-        if path.name == "main.py" and path.parent == PACKAGE_ROOT:
+        if path in PRINTING_MODULES:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):

@@ -2,7 +2,7 @@
 
 > An audio identification engine built from the ground up with digital signal processing, landmark-based fingerprinting, and indexed hash matching — a simplified, transparent re-implementation of the approach described in *An Industrial-Strength Audio Search Algorithm* (Wang, ISMIR 2003).
 
-**Status: specification complete; Phases 01–07 (foundation, audio loading, preprocessing, spectrogram, peak detection, fingerprint generation and hashing, fingerprint database) committed; Phase 08 (matching engine and command line) implemented, awaiting owner review.** The code so far: the package skeleton, configuration, data types, exceptions, logging, `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors), `preprocess_audio` (mono, resampling to 11 025 Hz, peak normalisation), `compute_spectrogram` (block-wise STFT in dB relative to the maximum), `detect_peaks` (local maxima with a floor, a band, and a per-second cap), `FingerprintGenerator` (landmark pairs packed into 25-bit hashes, with a pickle-free serialised form), posting-list statistics, `FingerprintRepository` (an SQLite library of songs and fingerprints with a covering hash index, atomic registration, migrations, and an integrity check), `SongMatcher` (hash lookup, time-offset voting, ranking, and the match/no-match rule), `Recognizer` (register and identify from one object, with per-stage timings), the `sonic-fingerprint` command line (`register`, `identify`, `list`, `remove`, `stats`, `verify`), a deterministic synthetic-song generator for tests, and waveform/spectrogram/peak/landmark plots. Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
+**Status: specification complete; Phases 01–09 (foundation, audio loading, preprocessing, spectrogram, peak detection, fingerprint generation and hashing, fingerprint database, matching engine and command line, decision-rule tests and robustness tooling) committed; Phase 10a (evaluation tooling) implemented, awaiting owner review. No real-music results yet (Phase 10b).** The code so far: the package skeleton, configuration, data types, exceptions, logging, `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors), `preprocess_audio` (mono, resampling to 11 025 Hz, peak normalisation), `compute_spectrogram` (block-wise STFT in dB relative to the maximum), `detect_peaks` (local maxima with a floor, a band, and a per-second cap), `FingerprintGenerator` (landmark pairs packed into 25-bit hashes, with a pickle-free serialised form), posting-list statistics, `FingerprintRepository` (an SQLite library of songs and fingerprints with a covering hash index, atomic registration, migrations, and an integrity check), `SongMatcher` (hash lookup, time-offset voting, ranking, and the match/no-match rule), `Recognizer` (register and identify from one object, with per-stage timings), the `sonic-fingerprint` command line (`register`, `identify`, `list`, `remove`, `stats`, `verify`), test-condition tools (noise, gain, crop, band-pass, MP3 re-encoding, reverb, speed change), the evaluation harness (`python -m sonic_fingerprint.evaluation`: dataset manifest checks, a seeded split and excerpts, accuracy metrics with 95 % Wilson intervals, latency, indexed-versus-linear lookup, and the EV/EXP scenarios), a deterministic synthetic-song generator for tests, and waveform/spectrogram/peak/landmark plots. Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
 
 This is an independent educational and portfolio project. It is not affiliated with Shazam, Apple, or any commercial service.
 
@@ -83,7 +83,7 @@ with Recognizer.open(db_path="library.sqlite3") as rec:
 
 ## Evaluation results
 
-*None yet.* Results will be published in `docs/evaluation-results.md`, generated from committed result files, using only audio that is owned, public-domain, or licensed for this use. Every accuracy or latency number in this README will cite a result file. See [`docs/08_TESTING_AND_EVALUATION.md`](docs/08_TESTING_AND_EVALUATION.md) for the protocol.
+*None yet.* A synthetic robustness check (scenario `SYN-ROBUST`, `experiments/robustness_report.py`) exercises noise, gain, length, band-limit and MP3 conditions on generated test signals; it is not music and its numbers are not accuracy results. The evaluation harness exists (Phase 10a) but has only been run on generated songs to test it; the real-music runs on Creative-Commons tracks from Jamendo come in Phase 10b. Results will be published in `docs/evaluation-results.md`, generated from committed result files, using only audio that is owned, public-domain, or licensed for this use. Every accuracy or latency number in this README will cite a result file. See [`docs/08_TESTING_AND_EVALUATION.md`](docs/08_TESTING_AND_EVALUATION.md) for the protocol.
 
 ## Limitations *(by design; to be confirmed by measurement)*
 
@@ -103,13 +103,14 @@ A fuller list is in [`docs/05_FINGERPRINT_ALGORITHM.md`](docs/05_FINGERPRINT_ALG
 | 01 | Project foundation & architecture | Committed and pushed (in `main`) |
 | 02 | Audio ingestion & validation | Committed and pushed (in `main`) |
 | 03 | Audio preprocessing | Committed and pushed (in `main`) |
-| 04 | FFT & spectrogram | Committed and pushed |
-| 05 | Peak detection | Committed and pushed |
-| 06 | Fingerprint generation & hashing | Committed and pushed |
-| 07 | Fingerprint database & indexing | Committed and pushed |
-| 08 | Song matching engine (+ CLI) | Implemented and tested; awaiting owner review |
-| 09 | Confidence scoring & robustness | Planned |
-| 10 | Evaluation & benchmarking | Planned |
+| 04 | FFT & spectrogram | Committed and pushed (in `main`) |
+| 05 | Peak detection | Committed and pushed (in `main`) |
+| 06 | Fingerprint generation & hashing | Committed and pushed (in `main`) |
+| 07 | Fingerprint database & indexing | Committed and pushed (in `main`) |
+| 08 | Song matching engine (+ CLI) | Committed and pushed (in `main`) |
+| 09 | Confidence scoring & robustness | Committed and pushed |
+| 10a | Evaluation tooling | Implemented and tested; awaiting owner review |
+| 10b | Real-music evaluation & benchmarking (Jamendo) | Planned |
 | 11 | Application interface | Planned |
 | 12 | Testing, optimisation & reliability | Planned |
 | 13 | Documentation, release & publication | Planned |
