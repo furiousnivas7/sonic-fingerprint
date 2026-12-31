@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–03 are merged into `main`. Phases 04 (`compute_spectrogram`), 05 (`detect_peaks`, `make_song`), 06 (`generate_landmarks`, `FingerprintGenerator`, fingerprint serialisation), and 07 (`FingerprintRepository`, schema v1 and its migration runner, `LinearScanIndex`) are committed and pushed on their branches, not yet merged. Phase 08 (`SongMatcher`, `InMemoryIndex`, `Recognizer`, the CLI commands) is implemented and tested on `phase-08-matching`, awaiting owner review.** Phases 09–13 do not exist yet. Do not start Phase 09 until the owner has approved Phase 08 and your Phase 09 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–07 are merged into `main`. Phase 08 (`SongMatcher`, `InMemoryIndex`, `Recognizer`, the CLI commands) is committed and pushed on `phase-08-matching`, not yet merged. Phase 09 (`evaluation/augment.py`, boundary tests of the decision rule, the synthetic `SYN-ROBUST` robustness report) is implemented and tested on `phase-09-robustness`, awaiting owner review.** Phases 10–13 do not exist yet. Do not start Phase 10 until the owner has approved Phase 09 and your Phase 10 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
