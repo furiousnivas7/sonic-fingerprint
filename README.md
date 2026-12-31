@@ -2,7 +2,7 @@
 
 > An audio identification engine built from the ground up with digital signal processing, landmark-based fingerprinting, and indexed hash matching — a simplified, transparent re-implementation of the approach described in *An Industrial-Strength Audio Search Algorithm* (Wang, ISMIR 2003).
 
-**Status: specification complete; Phases 01–06 (foundation, audio loading, preprocessing, spectrogram, peak detection, fingerprint generation and hashing) committed; Phase 07 (fingerprint database and indexing) implemented, awaiting owner review.** The code so far: the package skeleton, configuration, data types, exceptions, logging, a `--version`/`--help` CLI, `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors), `preprocess_audio` (mono, resampling to 11 025 Hz, peak normalisation), `compute_spectrogram` (block-wise STFT in dB relative to the maximum), `detect_peaks` (local maxima with a floor, a band, and a per-second cap), `FingerprintGenerator` (landmark pairs packed into 25-bit hashes, with a pickle-free serialised form), posting-list statistics, `FingerprintRepository` (an SQLite library of songs and fingerprints with a covering hash index, atomic registration, migrations, and an integrity check), a deterministic synthetic-song generator for tests, and waveform/spectrogram/peak/landmark plots. Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
+**Status: specification complete; Phases 01–07 (foundation, audio loading, preprocessing, spectrogram, peak detection, fingerprint generation and hashing, fingerprint database) committed; Phase 08 (matching engine and command line) implemented, awaiting owner review.** The code so far: the package skeleton, configuration, data types, exceptions, logging, `load_audio` (WAV, FLAC, OGG, MP3 with validation and clear errors), `preprocess_audio` (mono, resampling to 11 025 Hz, peak normalisation), `compute_spectrogram` (block-wise STFT in dB relative to the maximum), `detect_peaks` (local maxima with a floor, a band, and a per-second cap), `FingerprintGenerator` (landmark pairs packed into 25-bit hashes, with a pickle-free serialised form), posting-list statistics, `FingerprintRepository` (an SQLite library of songs and fingerprints with a covering hash index, atomic registration, migrations, and an integrity check), `SongMatcher` (hash lookup, time-offset voting, ranking, and the match/no-match rule), `Recognizer` (register and identify from one object, with per-stage timings), the `sonic-fingerprint` command line (`register`, `identify`, `list`, `remove`, `stats`, `verify`), a deterministic synthetic-song generator for tests, and waveform/spectrogram/peak/landmark plots. Everything below marked *(planned)* describes the design in [`docs/`](docs/) and is not implemented yet. See the [roadmap](#roadmap) and [`docs/09_DEVELOPMENT_ROADMAP.md`](docs/09_DEVELOPMENT_ROADMAP.md) for real status.
 
 This is an independent educational and portfolio project. It is not affiliated with Shazam, Apple, or any commercial service.
 
@@ -63,14 +63,15 @@ source ~/.venvs/sonic-fingerprint/bin/activate
 pip install ".[ui]"
 ```
 
-## Usage *(planned — interface as specified in [`docs/07_API_AND_MODULE_CONTRACTS.md`](docs/07_API_AND_MODULE_CONTRACTS.md) §10)*
+## Usage *(command line and Python API implemented in Phase 08; the dashboard is planned for Phase 11 — see [`docs/07_API_AND_MODULE_CONTRACTS.md`](docs/07_API_AND_MODULE_CONTRACTS.md) §9–§10)*
 
 ```bash
 sonic-fingerprint register song.wav --title "Title" --artist "Artist"
 sonic-fingerprint identify clip.wav
 sonic-fingerprint list
 sonic-fingerprint stats
-streamlit run app/streamlit_app.py
+sonic-fingerprint verify
+streamlit run app/streamlit_app.py   # planned (Phase 11)
 ```
 
 ```python
@@ -105,8 +106,8 @@ A fuller list is in [`docs/05_FINGERPRINT_ALGORITHM.md`](docs/05_FINGERPRINT_ALG
 | 04 | FFT & spectrogram | Committed and pushed |
 | 05 | Peak detection | Committed and pushed |
 | 06 | Fingerprint generation & hashing | Committed and pushed |
-| 07 | Fingerprint database & indexing | Implemented and tested; awaiting owner review |
-| 08 | Song matching engine (+ CLI) | Planned |
+| 07 | Fingerprint database & indexing | Committed and pushed |
+| 08 | Song matching engine (+ CLI) | Implemented and tested; awaiting owner review |
 | 09 | Confidence scoring & robustness | Planned |
 | 10 | Evaluation & benchmarking | Planned |
 | 11 | Application interface | Planned |

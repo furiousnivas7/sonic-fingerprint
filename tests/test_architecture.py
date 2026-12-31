@@ -137,6 +137,23 @@ def test_fingerprint_generator_is_exported_lazily() -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_recognizer_is_exported_lazily() -> None:
+    """docs/07 section 9.1: ``Recognizer`` (Phase 08) is exported like ``FingerprintGenerator``:
+    no SciPy and no SQLite repository at import; the engine module loads on first access."""
+    code = f"""
+        import sys
+        import {PACKAGE_NAME} as pkg
+        assert "scipy" not in sys.modules, "scipy imported by the package root"
+        assert "{PACKAGE_NAME}.engine" not in sys.modules, "engine imported by the package root"
+        assert "Recognizer" in pkg.__all__ and "Recognizer" in dir(pkg)
+        from {PACKAGE_NAME} import Recognizer
+        from {PACKAGE_NAME}.engine import Recognizer as Direct
+        assert Recognizer is Direct
+    """
+    result = _run_python(code)
+    assert result.returncode == 0, result.stderr
+
+
 def test_t_arch_02_matplotlib_is_never_imported_at_module_level() -> None:
     """T-ARCH-02 (static): ``matplotlib`` may only be imported inside functions."""
     for path in _source_files():

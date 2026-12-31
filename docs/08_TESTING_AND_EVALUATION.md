@@ -431,6 +431,8 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-UI-05 | `AppTest`: analytics shows counts consistent with `stats()` and the recognition log | 11 |
 | T-PERF-01 | `slow`: 10-minute stereo 44.1 kHz file registers with peak RSS below 1 GiB (measured with `resource`/`tracemalloc` as appropriate) | 12 |
 
+T-E2E-01, 02, 04 and 05 are marked `integration`; T-E2E-04 starts a fresh interpreter for each of its eight commands (about 5 s) and is also marked `slow`. T-E2E-01 uses 10 songs of 30 s and two excerpts per song.
+
 ## 11. Phase gates
 
 A phase's tests must all pass before it can be marked *Tested and verified* ([09](09_DEVELOPMENT_ROADMAP.md) §1). In addition: `ruff check`, `ruff format --check`, `mypy src` clean, and no previously passing test regressed.

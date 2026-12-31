@@ -2,11 +2,11 @@
 
 The public API is the set of names re-exported here (docs/07 section 9.1): the
 configuration, data types, exceptions, ``load_audio`` (Phase 02), and
-``FingerprintGenerator`` (Phase 06). ``Recognizer`` is added by the phase that implements it.
+``FingerprintGenerator`` (Phase 06) and ``Recognizer`` (Phase 08).
 
 Importing this package is cheap and never imports ``matplotlib`` or ``streamlit``
-(tests T-ARCH-01 and T-ARCH-02). ``FingerprintGenerator`` needs SciPy, so it is resolved
-on first access (PEP 562 module ``__getattr__``) rather than at import.
+(tests T-ARCH-01 and T-ARCH-02). ``FingerprintGenerator`` and ``Recognizer`` need SciPy, so
+they are resolved on first access (PEP 562 module ``__getattr__``) rather than at import.
 """
 
 from __future__ import annotations
@@ -57,10 +57,14 @@ from sonic_fingerprint.models import (
 )
 
 if TYPE_CHECKING:
+    from sonic_fingerprint.engine import Recognizer
     from sonic_fingerprint.fingerprint.generator import FingerprintGenerator
 
 # Public names whose modules import SciPy; resolved on first access (docs/07 section 9.1).
-_LAZY_EXPORTS = {"FingerprintGenerator": "sonic_fingerprint.fingerprint.generator"}
+_LAZY_EXPORTS = {
+    "FingerprintGenerator": "sonic_fingerprint.fingerprint.generator",
+    "Recognizer": "sonic_fingerprint.engine",
+}
 
 try:
     __version__ = version("sonic-fingerprint")
@@ -93,6 +97,7 @@ __all__ = [
     "MatchingConfig",
     "ProcessingError",
     "RecognitionResult",
+    "Recognizer",
     "SchemaVersionError",
     "SerializationError",
     "SignalTooShortError",

@@ -409,7 +409,7 @@ A *no-match* result still lists the ranked `candidates` for diagnostics, but `be
 
 $$\texttt{confidence\_score} = \Big(1 - \frac{v_2}{v_1}\Big)\cdot\min\!\Big(1,\ \frac{v_1}{\texttt{strong\_votes}}\Big) \in [0,1] \quad (0 \text{ if } \texttt{NO\_MATCH}).$$
 
-It rises with (a) the margin over the runner-up and (b) the absolute evidence. **It is a heuristic ranking aid, not a probability.** It is not calibrated, and no document, UI label, or test may call it a probability or a percentage chance of being correct. If Phase 10 finds that empirical accuracy is a stable, monotone function of the score, the report may state *"observed accuracy by score band on the dev split"* — still not a probability — and only a validated calibration (e.g. isotonic regression checked on the held-out test split) would allow the word (ADR-010).
+It is reported on `best` only: every other candidate carries `0` (07 §8). It rises with (a) the margin over the runner-up and (b) the absolute evidence. **It is a heuristic ranking aid, not a probability.** It is not calibrated, and no document, UI label, or test may call it a probability or a percentage chance of being correct. If Phase 10 finds that empirical accuracy is a stable, monotone function of the score, the report may state *"observed accuracy by score band on the dev split"* — still not a probability — and only a validated calibration (e.g. isotonic regression checked on the held-out test split) would allow the word (ADR-010).
 
 ### 10.4 Candidate thresholds
 
