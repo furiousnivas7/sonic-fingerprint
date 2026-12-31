@@ -6,7 +6,7 @@ Build an audio identification engine using traditional digital signal processing
 
 ## Where things stand
 
-Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–07 are merged into `main`. Phase 08 (`SongMatcher`, `InMemoryIndex`, `Recognizer`, the CLI commands) is committed and pushed on `phase-08-matching`, not yet merged. Phase 09 (`evaluation/augment.py`, boundary tests of the decision rule, the synthetic `SYN-ROBUST` robustness report) is implemented and tested on `phase-09-robustness`, awaiting owner review.** Phases 10–13 do not exist yet. Do not start Phase 10 until the owner has approved Phase 09 and your Phase 10 plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
+Specification pack in `docs/` (status: **Draft — pending Specification Freeze**). **Phases 01–08 are merged into `main`. Phase 09 is committed and pushed on `phase-09-robustness`, not yet merged. Phase 10 is split into 10a and 10b ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md)). Phase 10a (evaluation tooling: `dataset.py`, accuracy metrics, `benchmark.py`, `scenarios.py`, `python -m sonic_fingerprint.evaluation`, `reverb`, `speed_change`, `experiments/fetch_jamendo.py`) is implemented and tested on `phase-10-evaluation-tooling`, awaiting owner review.** Phase 10b (real music from Jamendo, OD-07) needs the owner's `JAMENDO_CLIENT_ID`; never write that id to a file or log. Do not start Phase 10b until the owner has approved Phase 10a and your Phase 10b plan ([docs/09](docs/09_DEVELOPMENT_ROADMAP.md) §1).
 
 ## Documentation first
 
