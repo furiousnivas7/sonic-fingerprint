@@ -1,12 +1,12 @@
-"""Noise, gain, crop, band-limit, and MP3 augmentations (docs/08 section 7; docs/07 section 4.8).
+"""Controlled degradations for evaluation queries (docs/08 section 7; docs/07 section 4.8).
 
 Every function takes a mono signal as a 1-D array, computes in ``float64``, and returns a
 **new** ``float32`` array; the input is never modified. All randomness comes from the
 ``numpy.random.Generator`` the caller passes, so a seed reproduces a result exactly.
 
 ``reencode_mp3`` runs the ``ffmpeg`` program (argument list, no shell, time limit) and is
-the only function here with I/O; it works in a private temporary folder. ``reverb`` and
-``speed_change`` (docs/08 section 7) arrive in Phase 10 with their scenarios.
+the only function here with I/O; it works in a private temporary folder. Phase 09 added
+noise, gain, crop, band-pass and MP3; Phase 10 adds ``reverb`` and ``speed_change``.
 
 These functions build *controlled test conditions*. Results on synthetic songs check the
 pipeline; they are not evidence about real recordings (docs/08 section 1).
@@ -18,13 +18,14 @@ import math
 import shutil
 import subprocess
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
 import soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 
 NoiseKind = Literal["white", "pink"]
 NOISE_KINDS: tuple[NoiseKind, ...] = ("white", "pink")
@@ -36,6 +37,13 @@ applied forwards and backwards (zero phase), so its attenuation in dB is doubled
 FFMPEG = "ffmpeg"
 FFMPEG_TIMEOUT_S = 60.0
 """Upper bound for one ffmpeg run; a clip of a few seconds takes well under a second."""
+
+REVERB_DECAY_DB = 60.0
+"""RT60 is the time the impulse response's level takes to fall by this many dB."""
+
+SPEED_MAX_DENOMINATOR = 1000
+"""``speed_change`` resamples by the nearest fraction with at most this denominator, so a
+factor is applied to within 1e-6 (e.g. 1.01 is exactly 101/100)."""
 
 _DB_POWER = 10.0  # power ratio in dB: 10 * log10
 _DB_AMPLITUDE = 20.0  # amplitude ratio in dB: 20 * log10
@@ -53,6 +61,8 @@ MSG_BAD_CROP = (
 )
 MSG_BAD_RATE = "sr must be a positive integer, got {sr!r}"
 MSG_BAD_BAND = "need 0 < low_hz < high_hz < sr / 2 = {nyquist} Hz, got {low_hz}, {high_hz}"
+MSG_BAD_RT60 = "rt60_s must be finite and give at least one sample at sr={sr}, got {rt60_s!r}"
+MSG_BAD_FACTOR = "factor must be finite and > 0, got {factor!r}"
 MSG_BAD_BITRATE = "bitrate_kbps must be a positive integer, got {bitrate!r}"
 MSG_NO_FFMPEG = "ffmpeg was not found on PATH; it is needed to re-encode as MP3"
 MSG_FFMPEG_FAILED = "ffmpeg failed ({step}, exit {code}): {detail}"
@@ -266,3 +276,96 @@ def reencode_mp3(x: npt.ArrayLike, sr: int, bitrate_kbps: int) -> npt.NDArray[np
             "decode",
         )
     return np.frombuffer(raw, dtype="<f4").astype(np.float32)
+
+
+def reverb_impulse_response(
+    sr: int, rt60_s: float, rng: np.random.Generator
+) -> npt.NDArray[np.float64]:
+    """Exponentially decaying white noise whose level falls 60 dB in ``rt60_s`` (docs/08 section 7).
+
+    The response lasts ``round(rt60_s * sr)`` samples (it ends 60 dB down) and has unit
+    energy, so convolving with it keeps a signal's power roughly unchanged. It is a
+    diffuse tail only, with no separate direct path.
+
+    Args:
+        sr: Sample rate in Hz.
+        rt60_s: Reverberation time in seconds.
+        rng: Source of the noise.
+
+    Returns:
+        New ``float64`` array of shape ``(round(rt60_s * sr),)``.
+
+    Raises:
+        ValueError: ``sr`` is not a positive integer, or ``rt60_s`` is not finite or gives
+            no samples.
+    """
+    rate = _rate(sr)
+    if not isinstance(rt60_s, int | float) or not math.isfinite(rt60_s) or round(rt60_s * rate) < 1:
+        raise ValueError(MSG_BAD_RT60.format(sr=rate, rt60_s=rt60_s))
+    n = round(rt60_s * rate)
+    seconds = np.arange(n) / rate
+    envelope = _DB_POWER ** (-REVERB_DECAY_DB / _DB_AMPLITUDE * seconds / rt60_s)
+    response = rng.standard_normal(n) * envelope
+    energy = math.sqrt(float(np.sum(response**2)))
+    return response / energy
+
+
+def reverb(
+    x: npt.ArrayLike, sr: int, rt60_s: float, rng: np.random.Generator
+) -> npt.NDArray[np.float32]:
+    """Convolve with :func:`reverb_impulse_response`, keeping the input's length.
+
+    A synthetic room (docs/08 section 7, EV-05): the reverberant tail beyond the last input
+    sample is cut so a query keeps its length.
+
+    Args:
+        x: Mono signal, shape ``(n,)``.
+        sr: Sample rate in Hz.
+        rt60_s: Reverberation time in seconds, e.g. 0.3 or 0.6.
+        rng: Source of the impulse response's noise.
+
+    Returns:
+        New ``float32`` array of shape ``(n,)``.
+
+    Raises:
+        ValueError: Invalid signal, rate, or ``rt60_s``.
+    """
+    signal = _signal(x)
+    response = reverb_impulse_response(sr, rt60_s, rng)
+    return np.asarray(fftconvolve(signal, response)[: signal.size], dtype=np.float32)
+
+
+def speed_change(x: npt.ArrayLike, factor: float) -> npt.NDArray[np.float32]:
+    """Play ``factor`` times faster: tempo **and** pitch change together (docs/08 section 7).
+
+    Resamples by the fraction nearest ``factor`` (denominator at most
+    ``SPEED_MAX_DENOMINATOR``) and keeps the original sample rate, like a tape or turntable
+    running fast. The result has ``ceil(n / factor)`` samples; a tone at ``f`` Hz moves to
+    ``factor * f`` Hz.
+
+    Args:
+        x: Mono signal, shape ``(n,)``.
+        factor: Speed ratio; ``1.02`` is 2 % faster, ``0.95`` 5 % slower.
+
+    Returns:
+        New ``float32`` array.
+
+    Raises:
+        ValueError: Invalid signal, or ``factor`` not finite and > 0 (or below
+            ``1 / (2 * SPEED_MAX_DENOMINATOR)``).
+    """
+    signal = _signal(x)
+    if (
+        isinstance(factor, bool)
+        or not isinstance(factor, int | float)
+        or not math.isfinite(factor)
+        or factor <= 0
+    ):
+        raise ValueError(MSG_BAD_FACTOR.format(factor=factor))
+    ratio = Fraction(factor).limit_denominator(SPEED_MAX_DENOMINATOR)
+    if ratio == 0:  # a factor below 1 / (2 * SPEED_MAX_DENOMINATOR)
+        raise ValueError(MSG_BAD_FACTOR.format(factor=factor))
+    if ratio == 1:
+        return signal.astype(np.float32)
+    resampled = resample_poly(signal, ratio.denominator, ratio.numerator)
+    return np.asarray(resampled, dtype=np.float32)

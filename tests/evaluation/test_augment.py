@@ -1,4 +1,4 @@
-"""Tests for ``evaluation.augment`` (docs/08 section 7; section 9.9: T-EV-03…06, T-EV-10)."""
+"""Tests for ``evaluation.augment`` (docs/08 section 7; section 9.9: T-EV-03…06, 10, 13, 19)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ from sonic_fingerprint.evaluation.augment import (
     bandpass,
     crop,
     reencode_mp3,
+    reverb,
+    reverb_impulse_response,
+    speed_change,
 )
 from sonic_fingerprint.evaluation.synthetic import make_song
 
@@ -24,6 +27,8 @@ SNR_TOLERANCE_DB = 0.1  # T-EV-03
 STOP_BAND_MIN_DB = 30.0  # T-EV-06
 PASS_BAND_MAX_LOSS_DB = 0.5
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
+RT60_TOLERANCE = 0.10  # T-EV-19: decay time of the impulse response within 10 %
+SCHROEDER_FIT_DB = (-5.0, -25.0)  # fit range of the backward-integrated energy decay
 
 
 def _song(seed: int = 3, seconds: float = 4.0, sr: int = FS) -> npt.NDArray[np.float32]:
@@ -250,3 +255,92 @@ def test_reencode_mp3_without_ffmpeg_raises(monkeypatch: pytest.MonkeyPatch) -> 
 def test_reencode_mp3_rejects_a_bad_bitrate(bitrate: object) -> None:
     with pytest.raises(ValueError, match="bitrate_kbps"):
         reencode_mp3(np.ones(10), FS, bitrate)  # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------------------ T-EV-19 reverb
+def _measured_rt60(response: npt.NDArray[np.float64], sr: int) -> float:
+    """RT60 from Schroeder backward integration, fitted from -5 to -25 dB (T20 x 3)."""
+    energy = np.cumsum((response**2)[::-1])[::-1]
+    level = 10 * np.log10(energy / energy[0])
+    start = int(np.argmax(level <= SCHROEDER_FIT_DB[0]))
+    stop = int(np.argmax(level <= SCHROEDER_FIT_DB[1]))
+    seconds = np.arange(response.size) / sr
+    slope = np.polyfit(seconds[start:stop], level[start:stop], 1)[0]
+    return float(-60.0 / slope)
+
+
+@pytest.mark.parametrize("sr", [FS, 44100])
+@pytest.mark.parametrize("rt60_s", [0.3, 0.6])
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_t_ev_19_impulse_response_decays_60_db_in_rt60(sr: int, rt60_s: float, seed: int) -> None:
+    response = reverb_impulse_response(sr, rt60_s, np.random.default_rng(seed))
+    assert response.shape == (round(rt60_s * sr),)
+    assert math.isclose(float(np.sum(response**2)), 1.0, rel_tol=1e-12)
+    assert abs(_measured_rt60(response, sr) - rt60_s) <= RT60_TOLERANCE * rt60_s
+
+
+def test_reverb_keeps_length_and_roughly_the_power() -> None:
+    x = _song()
+    y = reverb(x, FS, 0.6, np.random.default_rng(1))
+    assert y.dtype == np.float32
+    assert y.shape == x.shape
+    assert abs(_power_db(y) - _power_db(x)) < 3.0
+    assert not np.allclose(y, x)
+
+
+def test_reverb_is_reproducible_and_leaves_the_input_alone() -> None:
+    x = _song()
+    before = x.copy()
+    first = reverb(x, FS, 0.3, np.random.default_rng(7))
+    second = reverb(x, FS, 0.3, np.random.default_rng(7))
+    np.testing.assert_array_equal(first, second)
+    np.testing.assert_array_equal(x, before)
+
+
+def test_reverb_smears_an_impulse_forwards_only() -> None:
+    x = np.zeros(FS)
+    x[100] = 1.0
+    y = reverb(x, FS, 0.3, np.random.default_rng(0))
+    assert np.max(np.abs(y[:100])) < 1e-12  # FFT convolution leaves only rounding noise
+    assert np.count_nonzero(y[100:]) > 0.3 * FS * 0.9
+
+
+@pytest.mark.parametrize("rt60_s", [0.0, -0.1, math.nan, math.inf, 1e-6])
+def test_reverb_rejects_bad_rt60(rt60_s: float) -> None:
+    with pytest.raises(ValueError, match="rt60_s"):
+        reverb(_song(), FS, rt60_s, np.random.default_rng(0))
+
+
+# ------------------------------------------------------------------------ T-EV-13 speed_change
+@pytest.mark.parametrize("factor", [0.95, 0.98, 0.99, 1.0, 1.01, 1.02, 1.05])
+def test_t_ev_13_length_scales_by_one_over_factor(factor: float) -> None:
+    x = _song(seconds=5.0)
+    y = speed_change(x, factor)
+    assert y.dtype == np.float32
+    assert y.shape == (math.ceil(x.size / factor),)
+
+
+@pytest.mark.parametrize("factor", [0.95, 1.02, 1.05])
+def test_speed_change_moves_the_pitch_by_the_factor(factor: float) -> None:
+    y = speed_change(_tone(1000.0, seconds=2.0), factor)
+    spectrum = np.abs(np.fft.rfft(y))
+    peak_hz = np.argmax(spectrum) * FS / y.size
+    assert abs(peak_hz - 1000.0 * factor) <= FS / y.size
+
+
+def test_speed_change_of_one_is_a_copy() -> None:
+    x = _song()
+    y = speed_change(x, 1.0)
+    np.testing.assert_array_equal(y, x)
+    assert y is not x
+
+
+@pytest.mark.parametrize("factor", [0.0, -1.0, math.nan, math.inf, True])
+def test_speed_change_rejects_bad_factors(factor: float) -> None:
+    with pytest.raises(ValueError, match="factor"):
+        speed_change(_song(), factor)
+
+
+def test_speed_change_rejects_a_factor_too_small_to_represent() -> None:
+    with pytest.raises(ValueError, match="factor"):
+        speed_change(_song(), 1e-4)
