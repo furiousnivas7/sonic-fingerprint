@@ -9,6 +9,7 @@ can be reused for any number of clips. It does no I/O.
 from __future__ import annotations
 
 import logging
+import time
 
 from sonic_fingerprint.audio.preprocessing import preprocess_audio
 from sonic_fingerprint.config import AudioConfig, FingerprintConfig
@@ -18,6 +19,11 @@ from sonic_fingerprint.signal_processing.peaks import detect_peaks
 from sonic_fingerprint.signal_processing.stft import compute_spectrogram
 
 log = logging.getLogger(__name__)
+
+_MS_PER_S = 1000.0
+
+STAGES = ("preprocess", "stft", "peaks", "hashing")
+"""Stages timed by :meth:`FingerprintGenerator.analyze`, in order (docs/07 section 9)."""
 
 
 class FingerprintGenerator:
@@ -67,16 +73,26 @@ class FingerprintGenerator:
             audio: Decoded audio, as ``load_audio`` returns it. Not modified.
 
         Returns:
-            The prepared audio, its spectrogram, its peaks, and the fingerprint.
+            The prepared audio, its spectrogram, its peaks, the fingerprint, and the
+            wall-clock time of each stage in ``timings_ms`` (docs/07 section 9).
 
         Raises:
             SilentAudioError: As for :meth:`generate`.
             SignalTooShortError: As for :meth:`generate`.
         """
+        marks = [time.perf_counter()]
         prepared = preprocess_audio(audio, self._config, self._audio_config)
+        marks.append(time.perf_counter())
         spectrogram = compute_spectrogram(prepared, self._config)
+        marks.append(time.perf_counter())
         peaks = detect_peaks(spectrogram, self._config)
+        marks.append(time.perf_counter())
         hashes, anchor_frames = generate_landmarks(peaks, self._config)
+        marks.append(time.perf_counter())
+        timings_ms = {
+            stage: (end - start) * _MS_PER_S
+            for stage, start, end in zip(STAGES, marks[:-1], marks[1:], strict=True)
+        }
         fingerprint = Fingerprint(
             hashes=hashes,
             anchor_frames=anchor_frames,
@@ -91,4 +107,4 @@ class FingerprintGenerator:
             len(peaks),
             prepared.duration_s,
         )
-        return AnalysisArtifacts(prepared, spectrogram, peaks, fingerprint)
+        return AnalysisArtifacts(prepared, spectrogram, peaks, fingerprint, timings_ms)

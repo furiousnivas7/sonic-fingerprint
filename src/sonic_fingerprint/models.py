@@ -14,7 +14,7 @@ import io
 import math
 import zipfile
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Protocol
 
@@ -333,12 +333,15 @@ class AnalysisArtifacts:
         spectrogram: Its log-magnitude spectrogram.
         peaks: Peaks detected in the spectrogram.
         fingerprint: The fingerprint built from the peaks.
+        timings_ms: Wall-clock milliseconds per stage, keys ``preprocess``, ``stft``,
+            ``peaks``, ``hashing`` (docs/07 section 9); empty when not measured.
     """
 
     prepared: PreparedAudio
     spectrogram: Spectrogram
     peaks: PeakSet
     fingerprint: Fingerprint
+    timings_ms: dict[str, float] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------- storage
