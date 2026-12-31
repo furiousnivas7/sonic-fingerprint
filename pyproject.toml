@@ -57,6 +57,7 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "PLR2004"]
 "src/sonic_fingerprint/main.py" = ["T20"]
+"src/sonic_fingerprint/evaluation/__main__.py" = ["T20"]  # evaluation CLI output (docs/10 section 3)
 "experiments/**" = ["T20"]             # demo/experiment scripts report to stdout (docs/10 section 3)
 
 [tool.mypy]

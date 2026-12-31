@@ -5,7 +5,7 @@
 | **Document ID** | SF-03 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-25 |
+| **Last updated** | 2027-01-01 |
 | **Depends on** | [01](01_PROJECT_REQUIREMENTS.md) |
 | **Defines** | Technology stack, environment, packaging, configuration, logging, installation |
 
@@ -245,7 +245,8 @@ GitHub Actions: Ubuntu and macOS runners × Python 3.11/3.12/3.13; steps = insta
 | Item | Approx. size |
 |---|---|
 | Virtual environment with `.[dev,ui]` (NumPy, SciPy, Matplotlib, Streamlit and its dependencies) | 1–1.5 GB (estimate; not measured because the install failed) |
-| Real evaluation dataset (≈ 400 × 30 s compressed tracks) | 0.4–1 GB (estimate) |
+| Real evaluation dataset (≈ 400 full-length Jamendo MP3s, OD-07; Phase 10) | 3–4 GB (estimate: ~4 min at VBR MP3) |
+| Evaluation work folder (one library at a time, deleted after each run) | ≤ 0.5 GB (estimate) |
 | Synthetic test corpus | generated on demand; negligible |
 | SQLite library, 500 songs × ~200 s | ≈ 0.5 GB (estimate; [06](06_DATABASE_DESIGN.md) §9) |
 
@@ -342,4 +343,4 @@ See §6.1. Verify with `pytest -m "not slow and not realdata and not ffmpeg"`.
 - All SQL uses bound parameters; no SQL is built from user text.
 - No `pickle`, `eval`, or `exec` on any data. Fingerprints are serialised with `numpy.savez` holding no object arrays, and read with `numpy.load(allow_pickle=False)` ([05](05_FINGERPRINT_ALGORITHM.md) §8).
 - Uploaded files in the dashboard are size-capped (default 50 MB) and handled as in-memory binary objects, never written under their user-supplied name.
-- File paths from users are resolved with `pathlib` and never used to construct shell commands. The only subprocess use permitted is the optional `ffmpeg` call in `evaluation/augment.py`, invoked with an argument list (never `shell=True`).
+- File paths from users are resolved with `pathlib` and never used to construct shell commands. The only subprocess uses permitted are the optional `ffmpeg` call in `evaluation/augment.py` and, from Phase 10, `git rev-parse` / `git status --porcelain` in the evaluation command line (`evaluation/__main__.py`), which records the commit and `dirty` flag that every result file needs ([08](08_TESTING_AND_EVALUATION.md) §8). Both are invoked with an argument list and a time limit (never `shell=True`); a missing `git` gives `git_sha: "unknown"`, `dirty: null`. The package uses no `platform` call that may start a process (for example `platform.processor()`).

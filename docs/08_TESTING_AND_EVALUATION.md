@@ -5,7 +5,7 @@
 | **Document ID** | SF-08 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-25 |
+| **Last updated** | 2027-01-01 |
 | **Depends on** | [01](01_PROJECT_REQUIREMENTS.md), [05](05_FINGERPRINT_ALGORITHM.md), [07](07_API_AND_MODULE_CONTRACTS.md) |
 | **Defines** | How we prove Sonic Fingerprint is correct (tests) and how well it works (evaluation) |
 
@@ -128,8 +128,10 @@ Each scenario runs on the **dev split** while tuning and on the **test split** o
 | `sha256` | of the file bytes (integrity and duplicate check) |
 | `pool` | `dev` or `test` |
 | `role` | `library` or `unknown` |
+| `file` | path of the audio relative to `--data-dir`, `/`-separated; never absolute, never leaving the folder (Phase 10) |
+| `genre` | genre used to stratify the split; may be empty, as may `artist` (Phase 10) |
 
-A loader (`evaluation.dataset.load_manifest`) **rejects** rows with an empty licence, duplicate `sha256`, or inconsistent pool/role. A separate check verifies that on-disk files match their `sha256` before any run.
+A loader (`evaluation.dataset.load_manifest`) **rejects** rows with an empty licence (or any empty field except `artist` and `genre`), a duplicate `sha256`, `track_id` or `file`, or a pool or role outside the allowed values. A separate check verifies that on-disk files match their `sha256` before any run.
 
 ### 6.3 Size
 
@@ -140,6 +142,8 @@ Target pool **≥ 400 tracks** (Level 2), minimum viable **100**. If the source 
 1. Seeded shuffle of all tracks (`SPLIT_SEED = 42`, a documented constant).
 2. Assign by **track** to `dev` and `test` pools (50 / 50), stratified by genre if the source provides it. Pools are disjoint.
 3. Within each pool: 80 % `library` (registered in that pool's database), 20 % `unknown` (never registered).
+
+   Implementation (`evaluation.dataset.split_tracks`, Phase 10): genres in sorted order, each genre's sorted ids shuffled by one generator seeded with `SPLIT_SEED`; walking that order, tracks alternate `dev`, `test` (so pools differ by at most one track) and every fifth track of a pool is `unknown`. The result does not depend on input order. The split is computed once when the dataset is built and stored in the manifest's `pool` and `role` columns.
 4. The dev and test libraries are **separate databases**. Parameters are tuned only against the dev library; the test library is first touched in the final run.
 
 ### 6.5 Query generation
@@ -150,6 +154,8 @@ Queries are specified in a seeded manifest, **generated on the fly, never stored
 - An excerpt whose RMS is below −45 dBFS is re-drawn (≤ 10 tries, seeded); if still silent it is recorded as skipped.
 - The same procedure on `unknown` tracks yields unknown queries.
 - Each record: `track_id`, `start_sample`, `length_s`, `augmentation` (name + parameters), `seed`.
+- Each track has its own generator, seeded by the query seed and the track id, so adding or removing a track never changes another track's excerpts. Excerpts are cut from the decoded track at its own sample rate, mixed to mono, so codec conditions see the original rate. The digest of every plan is recorded in the result file (`queries_sha256`).
+- Unknown queries are drawn at **every** length the scenario uses, and the false-accept rate is reported per length and over all lengths (Phase 10 decision): with 5 s clips alone a pool has about 200 unknown queries, too few for a 95 % interval to show FAR ≤ 1 %.
 
 ### 6.6 Synthetic corpus (CI and unit tests)
 
@@ -175,7 +181,7 @@ Dataset audio, built libraries, and result directories live **outside** iCloud-m
 
 ## 7. Augmentations (`evaluation/augment.py`)
 
-All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, which runs `ffmpeg`. Contracts: [07](07_API_AND_MODULE_CONTRACTS.md) §4.8. Phase 09 delivers `add_noise`, `apply_gain`, `crop`, `bandpass` and `reencode_mp3`; `reverb` and `speed_change` come in Phase 10 with EV-05 (reverb) and EV-07, and `reverb` then gets its test ID.
+All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, which runs `ffmpeg`. Contracts: [07](07_API_AND_MODULE_CONTRACTS.md) §4.8. Phase 09 delivered `add_noise`, `apply_gain`, `crop`, `bandpass` and `reencode_mp3`; Phase 10 adds `reverb` (EV-05, test T-EV-19) and `speed_change` (EV-07, T-EV-13).
 
 | Function | Specification | Test |
 |---|---|---|
@@ -183,8 +189,8 @@ All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, wh
 | `apply_gain(x, gain_db, clip)` | multiply by `10^(gain_db/20)`; if `clip`, hard-clip to [−1, 1] | exact scaling; clipping respected |
 | `crop(x, sr, start_sample, length_s)` | slice | length exact |
 | `bandpass(x, sr, low_hz, high_hz)` | 4th-order Butterworth, zero-phase: SciPy `butter(4, …, "bandpass")` (an 8th-order filter) applied forwards and backwards | stop band ≥ 30 dB down one octave outside each edge that lies below the Nyquist frequency; pass band within 0.5 dB at the geometric centre |
-| `reverb(x, sr, rt60_s, rng)` | convolve with an exponentially decaying white-noise impulse response, 60 dB decay in `rt60_s` | decay time of IR within 10 % |
-| `speed_change(x, factor)` | resample by `factor` and reinterpret at the original rate (changes tempo **and** pitch) | length scales by `1/factor` |
+| `reverb(x, sr, rt60_s, rng)` | convolve with an exponentially decaying white-noise impulse response (`reverb_impulse_response`: `round(rt60_s·sr)` samples, unit energy, no separate direct path), 60 dB decay in `rt60_s`; the output keeps the input's length | decay time of IR within 10 % (Schroeder backward integration, fitted from −5 to −25 dB; T-EV-19) |
+| `speed_change(x, factor)` | resample by `factor` (nearest fraction with denominator ≤ 1 000) and reinterpret at the original rate (changes tempo **and** pitch) | length is `ceil(n/factor)`; a tone moves to `factor·f` (T-EV-13) |
 | `reencode_mp3(x, sr, bitrate_kbps)` | `ffmpeg` (list args, no shell) encodes with LAME at a constant bitrate, then decodes with `ffmpeg` to mono `float32` at `sr`; the codec's delay and padding are kept. Below 32 kHz MPEG audio caps the bitrate (64 kbps at 11 025 Hz), so codec conditions run at 44.1 kHz | marker `ffmpeg`; skipped if absent |
 
 ## 8. Benchmark and reproducibility protocol
@@ -192,7 +198,8 @@ All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, wh
 - **Machine state:** plugged in, no other heavy processes, library database on local non-iCloud storage; record CPU model, OS, RAM, Python / NumPy / SciPy / soundfile / SQLite versions, and git SHA with a `dirty` flag.
 - **Timing:** `time.perf_counter()`; 3 warm-up runs discarded; ≥ 30 timed runs; report median, p95, min, max, and the per-stage breakdown.
 - **Seeds:** every random draw from `default_rng(seed)`; seed recorded.
-- **Command:** `python -m sonic_fingerprint.evaluation run --manifest data/manifests/tracks.csv --data-dir <dir> --scenario EV-01 --pool dev --out experiments/results/` (exact CLI finalised in Phase 10 and documented in the README).
+- **Command:** `python -m sonic_fingerprint.evaluation run --manifest data/manifests/tracks.csv --data-dir <dir> --scenario EV-01 --pool dev --out experiments/results/` (options and exit codes: [07](07_API_AND_MODULE_CONTRACTS.md) §4.12). It verifies the pool's files against the manifest first, and refuses `--pool test` when `--out` already holds a test result for the same scenario and configuration ([05](05_FINGERPRINT_ALGORITHM.md) §13.2). Libraries are built in `<data-dir>/work/` and deleted afterwards. The git SHA and `dirty` flag come from running `git` ([03](03_TECHNICAL_SPECIFICATION.md) §11).
+- **Result layout (Phase 10):** the fields below, plus `title`, `note`, `per_length` and a `variants` list (one entry per configuration variant, or per library size for EV-08 / EXP-09) with each variant's configuration, library summary (songs, filler, rows, registration failures, posting statistics), per-condition results and `all`, `input_rejected`, `skipped_queries`, `queries_sha256`, `latency_ms`, and where asked `threshold_grid` (EXP-07, EV-06) and `lookup` (indexed vs linear). Top-level `results` are the first variant's.
 - **Result file** (`experiments/results/<scenario>_<pool>_<UTC timestamp>_<gitsha>.json`):
 
 ```json
@@ -209,7 +216,7 @@ All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, wh
 ```
 
 - **Synthetic scenario `SYN-ROBUST` (Phase 09):** `experiments/robustness_report.py` runs EV-01…06-style conditions on `make_song` audio and writes `experiments/results/SYN-ROBUST_synthetic_<UTC>_<gitsha>.json` in this layout, with `pool: "synthetic"` and a `note` field saying it is not evidence about real music. It checks plumbing and threshold behaviour only and calibrates nothing; it is not an EV scenario and its numbers must never be reported as accuracy.
-- **Reproducibility check:** re-running a scenario with the same inputs and versions must reproduce the same accuracy numbers exactly (timings excluded). A mismatch is a defect.
+- **Reproducibility check:** re-running a scenario with the same inputs and versions must reproduce the same accuracy numbers exactly (timings excluded). A mismatch is a defect. `scenarios.accuracy_view` drops the timing keys (`latency_ms`, `lookup`, `db_size_bytes`) and provenance for this comparison.
 - **Report:** a generated Markdown table (`docs/evaluation-results.md`, Phase 13) built from result files only; no hand-typed numbers.
 
 ## 9. Unit-test catalogue
@@ -405,6 +412,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-EV-16 | `make_song`: same notes at every sample rate (4 410 Hz direct vs 22 050 Hz band-limited: median spectrogram difference < 1 dB) | 05 |
 | T-EV-17 | `make_song`: invalid duration or sample rate → `ValueError` | 05 |
 | T-EV-18 | `make_song`: music-like (energy in the note range; many distinct loudest bins over time) | 05 |
+| T-EV-19 | `reverb`: impulse-response decay time within 10 % of `rt60_s`; output keeps the input length | 10 |
 
 ### 9.10 Visualisation (`tests/visualization/test_plots.py`) — FR-19
 

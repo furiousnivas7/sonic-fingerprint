@@ -5,7 +5,7 @@
 | **Document ID** | SF-07 |
 | **Version** | 0.1.0-draft |
 | **Status** | Draft — pending Specification Freeze |
-| **Last updated** | 2026-12-25 |
+| **Last updated** | 2027-01-01 |
 | **Depends on** | [02](02_SYSTEM_ARCHITECTURE.md), [03](03_TECHNICAL_SPECIFICATION.md), [04](04_AUDIO_PROCESSING_SPEC.md), [05](05_FINGERPRINT_ALGORITHM.md), [06](06_DATABASE_DESIGN.md) |
 | **Defines** | Exceptions, shared data types, function and class signatures, preconditions, postconditions |
 
@@ -335,9 +335,140 @@ def reencode_mp3(x: ArrayLike, sr: int, bitrate_kbps: int) -> NDArray[float32]:
     """ffmpeg (argument list, no shell, FFMPEG_TIMEOUT_S) encodes with LAME at a constant bitrate and decodes to
     mono float32 at sr, in a private temporary folder. Keeps the codec's delay/padding (length may differ).
     Raises ValueError (bad input), FileNotFoundError (no ffmpeg), RuntimeError (ffmpeg failed), TimeoutExpired."""
+# Phase 10:
+def reverb_impulse_response(sr: int, rt60_s: float, rng: np.random.Generator) -> NDArray[float64]:
+    """White noise times 10**(-3 t / rt60_s): level falls 60 dB in rt60_s. round(rt60_s*sr) samples, unit energy,
+    no separate direct path. Raises ValueError for a bad sr, or rt60_s not finite or giving no samples."""
+def reverb(x: ArrayLike, sr: int, rt60_s: float, rng: np.random.Generator) -> NDArray[float32]:
+    """fftconvolve(x, reverb_impulse_response(...)) cut to len(x). Raises ValueError (bad x, sr or rt60_s)."""
+def speed_change(x: ArrayLike, factor: float) -> NDArray[float32]:
+    """Play factor times faster (tempo and pitch): resample_poly by the nearest fraction with denominator <=
+    SPEED_MAX_DENOMINATOR (1000), same sample rate; ceil(len(x)/factor) samples. factor == 1 returns a copy.
+    Raises ValueError for bad x, or factor not finite and > 0 (or below 1/2000)."""
 ```
 
-Every function takes a mono 1-D signal, computes in `float64`, and returns a **new** `float32` array; inputs are never modified, and all randomness comes from the `rng` passed in. `reencode_mp3` is the only function with I/O. `reverb` and `speed_change` (08 §7) are added in Phase 10 with their scenarios (EV-05 reverb, EV-07).
+Every function takes a mono 1-D signal, computes in `float64`, and returns a **new** `float32` array; inputs are never modified, and all randomness comes from the `rng` passed in. `reencode_mp3` is the only function with I/O. Phase 10 added `reverb` (EV-05, T-EV-19) and `speed_change` (EV-07, T-EV-13).
+
+### 4.9 `evaluation/dataset.py` — manifest, split, queries (Phase 10)
+
+```python
+Pool = Literal["dev", "test"];  Role = Literal["library", "unknown"]
+MANIFEST_COLUMNS = ("track_id", "source", "source_url", "title", "artist", "license", "license_url",
+                    "duration_s", "sha256", "pool", "role", "file", "genre")     # 08 §6.2
+SPLIT_SEED = 42;  UNKNOWN_EVERY = 5;  MIN_QUERY_LEVEL_DBFS = -45.0;  MAX_REDRAWS = 10
+
+@dataclass(frozen=True, slots=True)
+class Track:            # one manifest row; fields = MANIFEST_COLUMNS, duration_s: float, pool: Pool, role: Role
+    ...
+@dataclass(frozen=True, slots=True)
+class QuerySpec:        # track_id, length_s, index, start_sample, sample_rate, seed (augmentation seed)
+    ...
+@dataclass(frozen=True, slots=True)
+class SkippedQuery:     # track_id, length_s, index, reason ("track shorter than excerpt" | "silent after re-draws")
+    ...
+@dataclass(frozen=True, slots=True)
+class QueryPlan:        # queries: tuple[QuerySpec, ...] (lengths order, then index); skipped: tuple[SkippedQuery, ...]
+    ...
+
+def load_manifest(path) -> tuple[Track, ...]:
+    """File order. Raises FileNotFoundError, or ValueError naming the line for: wrong columns (any order is fine),
+    an empty field other than artist/genre (so an empty licence), a bad pool/role/duration/sha256, a file path that
+    is absolute or leaves the data folder, a repeated track_id/sha256/file, or no rows."""
+def write_manifest(path, tracks: Iterable[Track]) -> None:      # sorted by track_id
+def file_sha256(path) -> str:
+def verify_files(tracks: Sequence[Track], data_dir) -> None:
+    """Raises ValueError listing (up to ten) missing files and SHA-256 mismatches."""
+def split_tracks(tracks: Sequence[tuple[str, str]], seed: int = SPLIT_SEED) -> dict[str, tuple[Pool, Role]]:
+    """(track_id, genre) pairs. Genres in sorted order, each genre's sorted ids shuffled by one seeded generator;
+    walking that order, dev/test alternate (pools differ by <= 1) and every fifth track of a pool is unknown.
+    Independent of input order. Raises ValueError for a repeated id or a bad seed."""
+def make_queries(track_id: str, signal: ArrayLike, sample_rate: int, lengths: Sequence[float],
+                 per_length: int, seed: int) -> QueryPlan:
+    """08 §6.5. One generator per track, seeded by (seed, track id). Starts uniform in
+    [0, n - round(length*sample_rate)]; an excerpt below MIN_QUERY_LEVEL_DBFS RMS is re-drawn up to MAX_REDRAWS
+    times, then skipped. Raises ValueError for a bad signal, rate, lengths, count or seed."""
+def queries_digest(queries: Iterable[QuerySpec]) -> str:      # SHA-256 of canonical JSON
+```
+
+### 4.10 `evaluation/metrics.py` — accuracy, latency, hit statistics (Phase 10)
+
+```python
+class Outcome(str, Enum): CORRECT_ACCEPT = "CA"; WRONG_ACCEPT = "WA"; MISS = "M"; FALSE_ACCEPT = "FA"; CORRECT_REJECT = "CR"
+
+@dataclass(frozen=True, slots=True)
+class QueryRecord:      # truth: int | None, status, best_song_id, candidate_ids, best_offset_frames,
+    ...                 # true_offset_frames: float | None, best_votes, runner_up_votes, n_query_landmarks, timings_ms
+def record_of(result: RecognitionResult, truth: int | None, true_offset_frames: float | None) -> QueryRecord:
+def classify(record: QueryRecord) -> Outcome:                    # 08 §4.1; accepted means best is set
+def wilson_interval(successes: int, n: int, z: float = Z_95) -> tuple[float, float]:
+    """95 % Wilson score interval; exactly 0 / 1 at k = 0 / k = n. Raises ValueError unless n >= 1, 0 <= k <= n."""
+@dataclass(frozen=True, slots=True)
+class Proportion:       # count, n, value, ci95
+    ...
+def proportion(count: int, n: int) -> Proportion | None:      # None when n == 0
+@dataclass(frozen=True, slots=True)
+class AccuracySummary:  # n_known, n_unknown, outcomes, top1, top5, recall, precision, false_accept_rate,
+    ...                 # misidentification_rate, miss_rate (Proportion | None), offset_error_median/_p95 (frames)
+def summarize(records: Iterable[QueryRecord]) -> AccuracySummary:   # 08 §4.2 definitions
+@dataclass(frozen=True, slots=True)
+class LatencySummary:   # n, median, p95, min, max (milliseconds)
+    ...
+def latency_summary(values_ms: Sequence[float]) -> LatencySummary:
+    """Nearest-rank percentiles (a measured value). Raises ValueError: no values or a non-finite one."""
+@dataclass(frozen=True, slots=True)
+class HitCounts: ...    # truth_hits, other_hits, query_hashes  (one known query)
+def hit_counts(hits: HashHits, truth: int, query_hashes: int) -> HitCounts:
+@dataclass(frozen=True, slots=True)
+class HitSummary: ...   # false_hits_per_query_hash, hit_precision (ratios of sums; None without data)
+def hit_summary(counts: Iterable[HitCounts]) -> HitSummary:
+```
+
+### 4.11 `evaluation/benchmark.py` — timing and index parity (Phase 10)
+
+```python
+WARMUP_RUNS = 3;  TIMED_RUNS = 30                                              # 08 §8
+def time_calls(call: Callable[[], object], *, warmup: int = WARMUP_RUNS, runs: int = TIMED_RUNS) -> LatencySummary:
+def stage_latencies(timings: Sequence[Mapping[str, float]]) -> dict[str, LatencySummary]:
+@dataclass(frozen=True, slots=True)
+class ParityReport:     # n_queries, n_mismatched (must be 0), indexed_ms, linear_ms, speedup (median ratio)
+    ...
+def same_hits(first: HashHits, second: HashHits) -> bool:
+def compare_lookups(indexed: HashIndex, linear: HashIndex, queries: Sequence[NDArray[int64]]) -> ParityReport:
+def environment() -> dict[str, str | int | None]:
+    """python, numpy, scipy, soundfile, sqlite, machine, os, implementation, cpu_count, memory_bytes. No host or
+    user name; no CPU model (platform.processor() may start a process, 03 §11)."""
+```
+
+### 4.12 `evaluation/scenarios.py` and `python -m sonic_fingerprint.evaluation` (Phase 10)
+
+```python
+@dataclass(frozen=True, slots=True)
+class Condition:   # name, length_s, augmentation ("none"|"noise"|"gain"|"mp3"|"bandpass"|"reverb"|"speed"), params
+    ...
+@dataclass(frozen=True, slots=True)
+class Variant:     # label, overrides: tuple[(section, field, value), ...] on the baseline EngineConfig
+    ...
+@dataclass(frozen=True, slots=True)
+class Scenario:    # id, title, conditions, unknown, variants (first = reference), threshold_grid, scale, note
+    ...
+SCENARIOS: dict[str, Scenario]          # EV-01…EV-08 (08 §5) and EXP-01…EXP-09 (05 §13)
+def get_scenario(name: str) -> Scenario:                                     # ValueError lists the ids
+def configure(base: EngineConfig, variant: Variant) -> EngineConfig:
+def apply_condition(condition, excerpt, sr, rng) -> NDArray[float32]:
+def build_library(tracks, data_dir, db_path, config, size: int | None = None) -> Library:
+    """Registers through FingerprintGenerator + FingerprintRepository.add_song (rows kept for posting stats);
+    unloadable or < min_reference_landmarks tracks go to Library.failed; size > len(tracks) adds labelled
+    synthetic filler (make_song seeds from FILLER_SEED_BASE)."""
+def run_scenario(scenario, tracks, data_dir, pool, base_config, *, seed=42, per_length=5, library_size=None,
+                 max_unknown=None, sizes=SCALE_SIZES, keep_libraries=False, progress=None) -> dict[str, Any]:
+    """Per variant (or per size for scale scenarios): build a library from the pool's library tracks in
+    <data_dir>/work/ (deleted afterwards), query library and (if scenario.unknown) unknown tracks, summarise per
+    condition and over all, add latency, the EXP-07 threshold grid and the lookup comparison where asked."""
+def threshold_grid(records, strong_votes: int) -> list[dict]:   # min_votes × min_ratio, via matcher.decide
+def accuracy_view(result) -> Any:   # result without timing keys and provenance (reproducibility check)
+```
+
+Command line (08 §8): `python -m sonic_fingerprint.evaluation run --manifest M --data-dir D --scenario ID --pool dev|test --out DIR [--config TOML] [--seed N] [--per-length N] [--library-size N] [--max-unknown N] [--sizes 10,100,…] [--keep-libraries]`, plus `verify --manifest M --data-dir D` and `scenarios`. `run` verifies every file of the pool first, refuses `--pool test` (exit 4) when `--out` already holds a test result for the same scenario, `fingerprint_config_id` and matching configuration (05 §13.2), and prints the path of the result file `<scenario>_<pool>_<UTC>_<gitsha>.json`. Exit codes: 0 ok, 1 unexpected, 2 usage, 3 dataset (manifest, files, unknown scenario), 4 refused, 5 configuration. Progress goes to stderr.
 
 ## 5. Protocols (`models.py` or `matching/protocols.py`)
 
