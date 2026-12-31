@@ -135,6 +135,7 @@ class AnalysisArtifacts:                   # everything the Fingerprint Explorer
     spectrogram: Spectrogram
     peaks: PeakSet
     fingerprint: Fingerprint
+    timings_ms: dict[str, float] = {}       # (field(default_factory=dict)) ms per stage: preprocess, stft, peaks, hashing (Phase 08)
 
 # ---------- storage ----------
 @dataclass(frozen=True, slots=True)
@@ -327,7 +328,7 @@ class SongCatalog(Protocol):
         """Missing ids are simply absent from the result (no exception)."""
 ```
 
-Implementations: `FingerprintRepository` (SQLite), `InMemoryIndex` (evaluation/tests; dict of arrays), `LinearScanIndex` (`database/repository.py`; benchmark: SQLite `NOT INDEXED`, §7).
+Implementations: `FingerprintRepository` (SQLite), `InMemoryIndex` (`matching/matcher.py`; evaluation and tests; one array of rows sorted by `(hash, song_id, anchor_frame)`, returning exactly what the repository returns, T-MT-12), `LinearScanIndex` (`database/repository.py`; benchmark: SQLite `NOT INDEXED`, §7).
 
 ## 6. `FingerprintGenerator` (`fingerprint/generator.py`)
 
@@ -423,6 +424,13 @@ class SongMatcher:
 
 Pure with respect to its inputs: no I/O beyond `index.lookup` and `catalog.get_songs`; deterministic.
 
+Phase 08 details (owner-approved):
+
+- **Confidence per candidate.** Only `best` of an accepted result carries a non-zero `confidence_score` (05 §10.3, computed from `v1` and `v2`); every other candidate, and every candidate of a `NO_MATCH`, has `0.0`.
+- **Songs missing from the catalogue.** `catalog.get_songs` is asked for every voted song; a song it no longer returns (removed between lookup and voting) is dropped *before* the status rule and logged as a warning, so `best` always names a stored song.
+- **Lookup always runs**, even for an empty fingerprint, so both timing keys are always present.
+- The module also exposes its pure steps for tests and evaluation: `pair_hits`, `vote`, `vote_by_song`, `decide`, `confidence_score`, the `REASON_*` constants, and `InMemoryIndex` (§5).
+
 ## 9. `Recognizer` facade (`engine.py`)
 
 ```python
@@ -438,9 +446,12 @@ class Recognizer:
         """Flow: 02 §3.1 (load -> duplicate check -> fingerprint -> landmark minimum -> one transaction).
         Raises: any AudioError, DuplicateSongError, InsufficientLandmarksError, ConfigMismatchError, DatabaseError."""
 
-    def identify(self, source: str | os.PathLike[str] | BinaryIO, *, log: bool = False) -> RecognitionResult:
-        """load -> fingerprint -> match. Raises: any AudioError. `log=True` appends to recognition_log (schema v2)."""
-    def identify_audio(self, audio: AudioData, *, log: bool = False) -> RecognitionResult: ...
+    def identify(self, source: str | os.PathLike[str] | BinaryIO) -> RecognitionResult:
+        """load -> fingerprint -> match. Raises: any AudioError, ProcessingError, DatabaseError."""
+    def identify_audio(self, audio: AudioData) -> RecognitionResult: ...
+    # Phase 11 adds keyword-only `log: bool = False` to both (appends to recognition_log, schema v2); additive (§12).
+    @property
+    def config(self) -> EngineConfig: ...      # the resolved configuration (Phase 08, additive)
 
     def analyze(self, source: str | os.PathLike[str] | BinaryIO) -> AnalysisArtifacts: ...   # explorer
     def list_songs(self) -> list[Song]: ...
@@ -452,7 +463,9 @@ class Recognizer:
     def __exit__(self, *exc: object) -> None: ...
 ```
 
-`RecognitionResult.diagnostics.timings_ms` keys (milliseconds, wall clock via `time.perf_counter`): `load`, `preprocess`, `stft`, `peaks`, `hashing`, `lookup`, `voting`, `total`. Stages the call did not run are absent (e.g. `identify_audio` has no `load`).
+`RecognitionResult.diagnostics.timings_ms` keys (milliseconds, wall clock via `time.perf_counter`): `load`, `preprocess`, `stft`, `peaks`, `hashing`, `lookup`, `voting`, `total`. Stages the call did not run are absent (e.g. `identify_audio` has no `load`). The generator's four stage times come from `AnalysisArtifacts.timings_ms`, the matcher's two from its own diagnostics; `total` spans the whole call.
+
+`register_song` details (Phase 08): `on_duplicate=None` uses `config.library.on_duplicate`; the duplicate check (`find_by_sha256`) runs before fingerprinting, so a skipped or refused duplicate costs no analysis and writes nothing. `Song.file_path` is the absolute path of a path source and `None` for a file object. `InsufficientLandmarksError` names the file, the count and the minimum.
 
 ### 9.1 Public API (`sonic_fingerprint/__init__.py`)
 
@@ -466,14 +479,31 @@ Entry points: `sonic-fingerprint` and `python -m sonic_fingerprint`. Global opti
 
 | Command | Behaviour | Output (stdout) | Exit codes |
 |---|---|---|---|
-| `register PATH --title T [--artist A] [--on-duplicate error\|skip]` | `Recognizer.register_song` | one line: `registered id=<id> "<title>" (<n> fingerprints, <dur>s)` | 0 ok; 2 usage; 3 audio error; 4 duplicate; 5 database/config error |
-| `identify PATH [--json] [--top N]` | `Recognizer.identify` | human table, or JSON of `RecognitionResult` with `--json` | 0 = ran (even if `NO_MATCH`); 3 audio error; 5 database/config error |
+| `register PATH --title T [--artist A] [--on-duplicate error\|skip]` | `Recognizer.register_song` | one line: `registered id=<id> "<title>" (<n> fingerprints, <dur>s)`; with `skip` and a duplicate: `skipped: already registered as id=<id> "<title>"` | 0 ok (also a skip); 2 usage (blank title); 3 audio error (also too few landmarks); 4 duplicate; 5 database/config error |
+| `identify PATH [--json] [--top N]` | `Recognizer.identify`; `--top N` (N ≥ 1) sets `matching.top_k` for this run | human table, or JSON of `RecognitionResult` with `--json` | 0 = ran (even if `NO_MATCH`); 2 usage; 3 audio error; 5 database/config error |
 | `list` | `list_songs` | table: id, title, artist, duration, fingerprints | 0 |
 | `remove ID` | `remove_song` | `removed id=<id>` | 0; 6 not found |
 | `stats` | `stats` | key: value lines | 0 |
 | `verify` | `verify` | one line per check; summary | 0 all passed; 7 any failed |
+| *(none)* | — | the help text | 0 |
 
 Rules: errors → one line on **stderr** (`error: <message>`), never a traceback (unless `--log-level DEBUG`); stdout carries results only; `identify` exit code does **not** signal match/no-match (scripts read the output). JSON schema = `dataclasses.asdict` of `RecognitionResult` with enums as strings and arrays absent.
+
+Exit-code mapping (Phase 08): `DuplicateSongError` → 4; `SongNotFoundError` → 6; any other `DatabaseError` (including `ConfigMismatchError`, `SchemaVersionError`, `DatabaseBusyError`) and `ConfigurationError` → 5; `AudioError`, `ProcessingError` and `FingerprintError` (the audio cannot be used, including `InsufficientLandmarksError`) → 3; argparse usage errors and an unknown `--log-level` → 2; anything else → **1**, printed as `error: unexpected <ExceptionType>: <message>`. At `--log-level DEBUG` the traceback is logged to stderr before the error line. The engine is imported only when a command runs, so `--help` and `--version` do not load SciPy.
+
+Human output formats (Phase 08, owner-approved; stdout):
+
+```text
+$ sonic-fingerprint identify clip.wav
+status: STRONG_MATCH (strong)
+match: id=2 "Song 1" by Synth, offset 3.00s
+confidence score: 1.00 (not a probability); votes 84 vs runner-up 0
+rank  id  votes  unique  offset_s  title
+1     2   84     84      3.00      Song 1
+query: 5.0s; landmarks 224; hash hits 84; candidate songs 1; total 8 ms
+```
+
+A `NO_MATCH` prints `match: none` and no confidence line; the candidate table is printed whenever there are candidates. `list` prints the columns `id  title  artist  duration_s  fingerprints` (header only for an empty library). `stats` prints one `field: value` line per `LibraryStats` field, in field order (floats to one decimal). `verify` prints `<check>: ok (<detail>)` or `<check>: FAILED (<detail>)` per check, then `all <n> checks passed` or `<k> of <n> checks failed`.
 
 ## 11. Visualisation contract (`visualization/plots.py`)
 
