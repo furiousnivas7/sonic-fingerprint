@@ -1,4 +1,4 @@
-"""End-to-end tests (docs/08 section 10: T-E2E-01 and T-E2E-02).
+"""End-to-end tests (docs/08 section 10: T-E2E-01, 02, 03 and 06).
 
 A ten-song synthetic library is built from WAV files through ``Recognizer``. These tests
 show that the pipeline works end to end; synthetic audio is not evidence about real music.
@@ -9,17 +9,19 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
 import pytest
+import soundfile as sf
 
 from sonic_fingerprint.config import EngineConfig
 from sonic_fingerprint.engine import Recognizer
+from sonic_fingerprint.evaluation.augment import add_noise, crop
 from sonic_fingerprint.evaluation.synthetic import make_song
-from sonic_fingerprint.models import MatchStatus
+from sonic_fingerprint.models import MatchStatus, RecognitionResult
 
 pytestmark = pytest.mark.integration
 
@@ -94,3 +96,60 @@ def test_t_e2e_02_a_fresh_process_identifies_from_the_stored_library(
     status, song_id = json.loads(process.stdout)
     assert status != MatchStatus.NO_MATCH.value
     assert song_id == ids[2]
+
+
+# ------------------------------------------------------------------------ Phase 09
+NOISY_SNR_DB = 10.0  # T-E2E-06: white noise at 10 dB SNR
+NOISY_PER_SONG = 4
+NOISY_MIN_TOP1 = 0.80  # T-E2E-06 bar (provisional; synthetic)
+N_UNKNOWN = 40
+UNKNOWN_SEEDS = range(9600, 9600 + N_UNKNOWN)  # never used for library songs
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Recognizer, list[int], Path]]:
+    """The ten 30 s songs of T-E2E-01, registered from FLOAT WAV files."""
+    folder = tmp_path_factory.mktemp("e2e09")
+    with Recognizer.open(EngineConfig(), db_path=folder / "library.sqlite3") as engine:
+        ids = []
+        for k, samples in enumerate(_songs()):
+            path = folder / f"ref{k}.wav"
+            sf.write(path, samples, FS, subtype="FLOAT")
+            ids.append(engine.register_song(path, title=f"Song {k}").id)
+        yield engine, ids, folder
+
+
+def _identify_samples(
+    engine: Recognizer, folder: Path, samples: npt.NDArray[np.float32]
+) -> RecognitionResult:
+    path = folder / "query.wav"
+    sf.write(path, samples, FS, subtype="FLOAT")  # FLOAT: added noise may exceed full scale
+    return engine.identify(path)
+
+
+def test_t_e2e_03_unknown_synthetic_clips_are_rejected(
+    built: tuple[Recognizer, list[int], Path],
+) -> None:
+    engine, _, folder = built
+    accepted = []
+    for seed in UNKNOWN_SEEDS:
+        result = _identify_samples(engine, folder, make_song(seed, EXCERPT_S, FS))
+        if result.status is not MatchStatus.NO_MATCH or result.best is not None:
+            accepted.append((seed, result.status, result.diagnostics.best_votes))
+    assert accepted == []
+
+
+def test_t_e2e_06_noisy_excerpts_are_mostly_identified(
+    built: tuple[Recognizer, list[int], Path],
+) -> None:
+    engine, ids, folder = built
+    rng = np.random.default_rng(SEED)
+    correct, total = 0, 0
+    for k, samples in enumerate(_songs()):
+        for _ in range(NOISY_PER_SONG):
+            start = int(rng.integers(0, samples.size - round(EXCERPT_S * FS) + 1))
+            clip = add_noise(crop(samples, FS, start, EXCERPT_S), NOISY_SNR_DB, "white", rng)
+            result = _identify_samples(engine, folder, clip)
+            total += 1
+            correct += result.best is not None and result.best.song_id == ids[k]
+    assert correct / total >= NOISY_MIN_TOP1, f"{correct}/{total}"
