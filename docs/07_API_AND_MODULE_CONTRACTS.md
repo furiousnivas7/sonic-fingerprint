@@ -315,6 +315,30 @@ def posting_stats(hashes: npt.NDArray[np.integer], song_ids: npt.NDArray[np.inte
 
 A pure function over arrays, so it needs no database: Phase 06 applies it to fingerprints built in memory, and evaluation code applies it to a library's rows from Phase 07 on. The two query-based statistics of [08](08_TESTING_AND_EVALUATION.md) §4.3 (`false_hits_per_query_hash`, `hit_precision`) need matching and come in Phase 10, with the accuracy metrics.
 
+### 4.8 `evaluation/augment.py` — controlled degradations (Phase 09)
+
+```python
+NoiseKind = Literal["white", "pink"]
+
+def add_noise(x: ArrayLike, snr_db: float, kind: NoiseKind, rng: np.random.Generator) -> NDArray[float32]:
+    """08 §7. 10*log10(mean(x**2) / mean(noise**2)) == snr_db over the whole excerpt; not clipped.
+    snr_db = +inf returns a copy. Raises ValueError: x not finite/non-empty/1-d, x silent, unknown kind, snr_db NaN or -inf."""
+def apply_gain(x: ArrayLike, gain_db: float, clip: bool = False) -> NDArray[float32]:
+    """x * 10**(gain_db/20); with clip, hard-clipped to [-1, 1]. Raises ValueError for bad x or non-finite gain."""
+def crop(x: ArrayLike, sr: int, start_sample: int, length_s: float) -> NDArray[float32]:
+    """Exactly round(length_s*sr) samples from start_sample. Raises ValueError if empty or not inside x.
+    The caller chooses the start (e.g. seeded rng.integers), so one seed reproduces the excerpts."""
+def bandpass(x: ArrayLike, sr: int, low_hz: float, high_hz: float) -> NDArray[float32]:
+    """butter(4, [low, high], 'bandpass', output='sos') applied with sosfiltfilt (zero phase).
+    Raises ValueError unless 0 < low_hz < high_hz < sr/2, or if x is too short for the edge padding."""
+def reencode_mp3(x: ArrayLike, sr: int, bitrate_kbps: int) -> NDArray[float32]:
+    """ffmpeg (argument list, no shell, FFMPEG_TIMEOUT_S) encodes with LAME at a constant bitrate and decodes to
+    mono float32 at sr, in a private temporary folder. Keeps the codec's delay/padding (length may differ).
+    Raises ValueError (bad input), FileNotFoundError (no ffmpeg), RuntimeError (ffmpeg failed), TimeoutExpired."""
+```
+
+Every function takes a mono 1-D signal, computes in `float64`, and returns a **new** `float32` array; inputs are never modified, and all randomness comes from the `rng` passed in. `reencode_mp3` is the only function with I/O. `reverb` and `speed_change` (08 §7) are added in Phase 10 with their scenarios (EV-05 reverb, EV-07).
+
 ## 5. Protocols (`models.py` or `matching/protocols.py`)
 
 ```python

@@ -175,17 +175,17 @@ Dataset audio, built libraries, and result directories live **outside** iCloud-m
 
 ## 7. Augmentations (`evaluation/augment.py`)
 
-All are pure functions of `(signal, parameters, rng)`.
+All are pure functions of `(signal, parameters, rng)`, except `reencode_mp3`, which runs `ffmpeg`. Contracts: [07](07_API_AND_MODULE_CONTRACTS.md) §4.8. Phase 09 delivers `add_noise`, `apply_gain`, `crop`, `bandpass` and `reencode_mp3`; `reverb` and `speed_change` come in Phase 10 with EV-05 (reverb) and EV-07, and `reverb` then gets its test ID.
 
 | Function | Specification | Test |
 |---|---|---|
-| `add_noise(x, snr_db, kind, rng)` | `kind ∈ {"white","pink"}`; noise power scaled so `10·log10(P_x / P_noise) = snr_db`, with `P` the mean square over the excerpt; `snr_db = ∞` returns `x` | Measured SNR within **0.1 dB** |
+| `add_noise(x, snr_db, kind, rng)` | `kind ∈ {"white","pink"}`; noise power scaled so `10·log10(P_x / P_noise) = snr_db`, with `P` the mean square over the excerpt; `snr_db = ∞` returns `x`. Pink noise is white Gaussian noise multiplied by `1/√f` in the frequency domain, DC removed (power −3 dB per octave) | Measured SNR within **0.1 dB** |
 | `apply_gain(x, gain_db, clip)` | multiply by `10^(gain_db/20)`; if `clip`, hard-clip to [−1, 1] | exact scaling; clipping respected |
 | `crop(x, sr, start_sample, length_s)` | slice | length exact |
-| `bandpass(x, sr, low_hz, high_hz)` | 4th-order Butterworth, zero-phase | stop-band attenuated ≥ 30 dB |
+| `bandpass(x, sr, low_hz, high_hz)` | 4th-order Butterworth, zero-phase: SciPy `butter(4, …, "bandpass")` (an 8th-order filter) applied forwards and backwards | stop band ≥ 30 dB down one octave outside each edge that lies below the Nyquist frequency; pass band within 0.5 dB at the geometric centre |
 | `reverb(x, sr, rt60_s, rng)` | convolve with an exponentially decaying white-noise impulse response, 60 dB decay in `rt60_s` | decay time of IR within 10 % |
 | `speed_change(x, factor)` | resample by `factor` and reinterpret at the original rate (changes tempo **and** pitch) | length scales by `1/factor` |
-| `reencode_mp3(path, bitrate_kbps)` | `ffmpeg` (list args, no shell) → decode | marker `ffmpeg`; skipped if absent |
+| `reencode_mp3(x, sr, bitrate_kbps)` | `ffmpeg` (list args, no shell) encodes with LAME at a constant bitrate, then decodes with `ffmpeg` to mono `float32` at `sr`; the codec's delay and padding are kept. Below 32 kHz MPEG audio caps the bitrate (64 kbps at 11 025 Hz), so codec conditions run at 44.1 kHz | marker `ffmpeg`; skipped if absent |
 
 ## 8. Benchmark and reproducibility protocol
 
@@ -208,6 +208,7 @@ All are pure functions of `(signal, parameters, rng)`.
 }
 ```
 
+- **Synthetic scenario `SYN-ROBUST` (Phase 09):** `experiments/robustness_report.py` runs EV-01…06-style conditions on `make_song` audio and writes `experiments/results/SYN-ROBUST_synthetic_<UTC>_<gitsha>.json` in this layout, with `pool: "synthetic"` and a `note` field saying it is not evidence about real music. It checks plumbing and threshold behaviour only and calibrates nothing; it is not an EV scenario and its numbers must never be reported as accuracy.
 - **Reproducibility check:** re-running a scenario with the same inputs and versions must reproduce the same accuracy numbers exactly (timings excluded). A mismatch is a defect.
 - **Report:** a generated Markdown table (`docs/evaluation-results.md`, Phase 13) built from result files only; no hand-typed numbers.
 
@@ -431,7 +432,7 @@ IDs are stable. "Phase" is the phase that must make the test pass. FR/NFR/sectio
 | T-UI-05 | `AppTest`: analytics shows counts consistent with `stats()` and the recognition log | 11 |
 | T-PERF-01 | `slow`: 10-minute stereo 44.1 kHz file registers with peak RSS below 1 GiB (measured with `resource`/`tracemalloc` as appropriate) | 12 |
 
-T-E2E-01, 02, 04 and 05 are marked `integration`; T-E2E-04 starts a fresh interpreter for each of its eight commands (about 5 s) and is also marked `slow`. T-E2E-01 uses 10 songs of 30 s and two excerpts per song.
+T-E2E-01, 02, 04 and 05 are marked `integration`; T-E2E-04 starts a fresh interpreter for each of its eight commands (about 5 s) and is also marked `slow`. T-E2E-01 uses 10 songs of 30 s and two excerpts per song. T-E2E-03 and 06 use the same ten songs: T-E2E-03 identifies 40 unknown 5 s clips; T-E2E-06 identifies four noisy excerpts per song (40 queries; measured 34/40 with the committed seed, 85 %).
 
 ## 11. Phase gates
 
