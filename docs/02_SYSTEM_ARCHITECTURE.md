@@ -52,7 +52,7 @@ Sonic Fingerprint is a layered, single-process Python library with thin interfac
  file/bytes
     │  audio.loader.load_audio               validate, decode          → AudioData        (n, ch) float32
     ▼
-    │  audio.preprocessing.preprocess_audio  mono, resample, peak-norm → PreparedAudio    (n,) float32 @ 11 025 Hz
+    │  audio.preprocessing.preprocess_audio  mono, resample, peak-norm → PreparedAudio    (n,) float32 @ 8 000 Hz
     ▼
     │  signal_processing.stft.compute_spectrogram   STFT, dB re max   → Spectrogram       (513, frames) float32
     ▼

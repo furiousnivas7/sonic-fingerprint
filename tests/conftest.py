@@ -19,8 +19,9 @@ import soundfile as sf
 from sonic_fingerprint.config import EngineConfig
 from sonic_fingerprint.models import AudioData, AudioMetadata
 
-# Default analysis rate for generated test signals; equals FingerprintConfig.sample_rate
-# at the time of writing, but test signals do not depend on it staying so.
+# Default rate for generated test signals. It is the candidate analysis rate of the spec's
+# worked examples (tests/candidate_config.py); the frozen default is 8000 Hz (ADR-005), so
+# end-to-end tests also exercise resampling. Test signals do not depend on either value.
 TEST_SAMPLE_RATE = 11025
 
 ToneFactory = Callable[..., npt.NDArray[np.float32]]

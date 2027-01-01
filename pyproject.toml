@@ -31,6 +31,7 @@ sonic_fingerprint = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]  # tests/candidate_config.py
 addopts = "-ra --strict-markers"
 markers = [
   "slow: takes more than ~5 s",

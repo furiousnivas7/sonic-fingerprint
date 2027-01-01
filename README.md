@@ -22,7 +22,7 @@ Given a short — possibly noisy — recording, identify which song in a referen
 ## How it works
 
 ```
- audio ─► mono, 11 025 Hz, normalised ─► spectrogram ─► peaks ─► landmark hashes ─┐
+ audio ─► mono, 8 000 Hz, normalised ─► spectrogram ─► peaks ─► landmark hashes ─┐
                                                                                    ▼
                                            query hashes ──► index lookup ──► offset voting ──► result
                                    (reference songs are fingerprinted the same way and stored in SQLite)

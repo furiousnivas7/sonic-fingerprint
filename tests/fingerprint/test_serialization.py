@@ -12,14 +12,15 @@ from typing import Any
 
 import numpy as np
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
-from sonic_fingerprint.config import AudioConfig, FingerprintConfig
+from sonic_fingerprint.config import AudioConfig
 from sonic_fingerprint.errors import SerializationError
 from sonic_fingerprint.evaluation.synthetic import make_song
 from sonic_fingerprint.fingerprint.generator import FingerprintGenerator
 from sonic_fingerprint.models import FINGERPRINT_ENTRIES, Fingerprint
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 
 UNPICKLED: list[str] = []  # records any unpickling of _Payload; must stay empty
 

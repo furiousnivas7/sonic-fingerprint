@@ -1,0 +1,15 @@
+# Joint set B (Phase 10b): hop 128, neighbourhood 21 x 21, 8 kHz, cap 15; everything else at
+# the candidate values. Complete relative to the frozen defaults.
+# config_id 72865e52297055d6; result experiments/results/EXP-07_dev_20270101T190252Z_fbf5e77.json.
+[fingerprint]
+sample_rate = 8000
+peak_max_hz = 3600.0
+hop_length = 128
+peak_neighborhood_bins = 21
+peak_neighborhood_frames = 21
+peak_floor_db = -50.0
+max_peaks_per_second = 15
+dt_quant_frames = 1
+highpass_hz = 0  # no high-pass filter
+[matching]
+offset_tolerance_frames = 1

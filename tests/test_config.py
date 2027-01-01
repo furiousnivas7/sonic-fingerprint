@@ -43,16 +43,16 @@ def test_t_cfg_01_defaults_match_the_parameter_register() -> None:
     register (CLAUDE.md, "Algorithm parameters").
     """
     fp = FingerprintConfig()
-    assert (fp.sample_rate, fp.n_fft, fp.hop_length, fp.window) == (11025, 1024, 256, "hann")
-    assert (fp.peak_neighborhood_bins, fp.peak_neighborhood_frames) == (21, 41)
-    assert (fp.peak_floor_db, fp.peak_min_hz, fp.peak_max_hz) == (-50.0, 50.0, 5000.0)
-    assert (fp.max_peaks_per_second, fp.fan_out) == (25, 5)
+    assert (fp.sample_rate, fp.n_fft, fp.hop_length, fp.window) == (8000, 1024, 128, "hann")
+    assert (fp.peak_neighborhood_bins, fp.peak_neighborhood_frames) == (11, 21)
+    assert (fp.peak_floor_db, fp.peak_min_hz, fp.peak_max_hz) == (-60.0, 50.0, 3600.0)
+    assert (fp.max_peaks_per_second, fp.fan_out) == (15, 5)
     assert (fp.target_dt_min_frames, fp.target_dt_max_frames) == (1, 127)
-    assert (fp.freq_quant_bins, fp.dt_quant_frames, fp.freq_bits, fp.dt_bits) == (1, 1, 9, 7)
-    assert fp.highpass_hz is None
+    assert (fp.freq_quant_bins, fp.dt_quant_frames, fp.freq_bits, fp.dt_bits) == (1, 2, 9, 7)
+    assert fp.highpass_hz == 100.0
     assert fp.log_epsilon == 1e-10
     mc = MatchingConfig()
-    assert (mc.offset_tolerance_frames, mc.min_votes, mc.strong_votes) == (1, 20, 50)
+    assert (mc.offset_tolerance_frames, mc.min_votes, mc.strong_votes) == (2, 20, 50)
     assert (mc.min_ratio, mc.top_k) == (2.0, 5)
     ac = AudioConfig()
     assert (ac.min_duration_s, ac.max_duration_s, ac.min_peak_amplitude) == (1.0, 600.0, 1e-4)
@@ -64,14 +64,24 @@ def test_t_cfg_01_defaults_match_the_parameter_register() -> None:
 
 
 def test_t_cfg_01_derived_quantities_match_the_specification() -> None:
-    """The worked numbers of docs/05 sections 3.6 and 12: bins 5..464, 10.77 Hz bins."""
+    """The worked numbers of docs/05 sections 3.6 and 12: bins 7..460, 7.81 Hz bins."""
     fp = FingerprintConfig()
     assert fp.n_bins == fp.n_fft // 2 + 1
-    assert fp.bin_hz == pytest.approx(10.7666, abs=1e-4)
-    assert fp.frame_seconds == pytest.approx(0.02322, abs=1e-5)  # 256 / 11025
-    assert (fp.min_bin, fp.max_bin) == (5, 464)  # docs/05 section 12, P-17 rationale
+    assert fp.bin_hz == 7.8125  # 8000 / 1024
+    assert fp.frame_seconds == 0.016  # 128 / 8000
+    assert (fp.min_bin, fp.max_bin) == (7, 460)  # docs/05 section 12, P-17 rationale
     assert fp.max_bin < 2**fp.freq_bits
-    assert fp.target_dt_max_frames < 2**fp.dt_bits
+    assert fp.target_dt_max_frames // fp.dt_quant_frames < 2**fp.dt_bits
+
+
+def test_the_frozen_defaults_are_the_configuration_evaluated_in_phase_10b() -> None:
+    """ADR-005: the defaults are candidate A of the joint run, config_id 7d743e440aca77dc.
+
+    The id is recorded in experiments/results/EXP-07_dev_20270101T191700Z_fbf5e77.json; if
+    this fails, the defaults no longer match what was measured on the dev split.
+    """
+    assert FingerprintConfig().config_id == "7d743e440aca77dc"
+    assert MatchingConfig().offset_tolerance_frames == 2
 
 
 # --------------------------------------------------------------------- T-CFG-02
@@ -82,8 +92,9 @@ INVALID_CASES: list[tuple[type, dict[str, object], str]] = [
     (FingerprintConfig, {"peak_neighborhood_frames": 40}, "peak_neighborhood_frames"),
     (FingerprintConfig, {"peak_neighborhood_bins": -3}, "peak_neighborhood_bins"),
     (FingerprintConfig, {"freq_bits": 12, "dt_bits": 8}, "freq_bits"),  # 2F + D = 32 > 31
-    (FingerprintConfig, {"freq_bits": 8}, "freq_bits"),  # max_bin 464 needs 9 bits
-    (FingerprintConfig, {"dt_bits": 6}, "dt_bits"),  # dt_max 127 needs 7 bits
+    (FingerprintConfig, {"freq_bits": 8}, "freq_bits"),  # max_bin 460 needs 9 bits
+    (FingerprintConfig, {"dt_bits": 5}, "dt_bits"),  # dt_max 127 // 2 = 63 needs 6 bits
+    (FingerprintConfig, {"dt_bits": 6, "dt_quant_frames": 1}, "dt_bits"),  # 127 needs 7
     (FingerprintConfig, {"sample_rate": 0}, "sample_rate"),
     (FingerprintConfig, {"sample_rate": -11025}, "sample_rate"),
     (FingerprintConfig, {"sample_rate": 11025.0}, "sample_rate"),
@@ -165,6 +176,29 @@ def test_t_cfg_03_toml_loads(tmp_path: Path) -> None:
     assert config.audio.max_duration_s == 300.0
     # Untouched sections keep their defaults.
     assert config.fingerprint.n_fft == FingerprintConfig().n_fft
+
+
+@pytest.mark.parametrize("written", ["0", "0.0"])
+def test_t_cfg_03_highpass_zero_in_toml_disables_the_filter(tmp_path: Path, written: str) -> None:
+    """docs/03 section 7.3: TOML has no null, so 0 means ``None``; the id is unchanged."""
+    path = tmp_path / "c.toml"
+    path.write_text(f"[fingerprint]\nhighpass_hz = {written}\n")
+    config = load_config(path, env={})
+    assert config.fingerprint.highpass_hz is None
+    assert config.fingerprint == FingerprintConfig(highpass_hz=None)
+    assert config.fingerprint.config_id == FingerprintConfig(highpass_hz=None).config_id
+
+
+def test_t_cfg_03_highpass_off_rule_applies_only_to_zero_from_the_file(tmp_path: Path) -> None:
+    """A boolean stays invalid, another number stays a cut-off, overrides keep Python rules."""
+    path = tmp_path / "c.toml"
+    path.write_text("[fingerprint]\nhighpass_hz = false\n")
+    with pytest.raises(ConfigurationError, match="highpass_hz"):
+        load_config(path, env={})
+    path.write_text("[fingerprint]\nhighpass_hz = 80\n")
+    assert load_config(path, env={}).fingerprint.highpass_hz == 80
+    with pytest.raises(ConfigurationError, match="highpass_hz"):
+        load_config(env={}, overrides={"fingerprint": {"highpass_hz": 0}})
 
 
 def test_t_cfg_03_unknown_key_is_rejected(tmp_path: Path) -> None:
@@ -263,21 +297,21 @@ def test_t_cfg_04_reads_os_environ_by_default(monkeypatch: pytest.MonkeyPatch) -
 # against the defaults. `window` has a single supported value, so it cannot be varied.
 ALTERNATIVE_VALUES: dict[str, object] = {
     "sample_rate": 22050,
-    "highpass_hz": 100.0,
+    "highpass_hz": None,
     "n_fft": 512,
-    "hop_length": 128,
+    "hop_length": 256,
     "log_epsilon": 1e-9,
-    "peak_neighborhood_bins": 11,
-    "peak_neighborhood_frames": 21,
+    "peak_neighborhood_bins": 21,
+    "peak_neighborhood_frames": 41,
     "peak_floor_db": -40.0,
     "peak_min_hz": 100.0,
-    "peak_max_hz": 4000.0,
+    "peak_max_hz": 3000.0,
     "max_peaks_per_second": 20,
     "fan_out": 4,
     "target_dt_min_frames": 2,
     "target_dt_max_frames": 100,
     "freq_quant_bins": 2,
-    "dt_quant_frames": 2,
+    "dt_quant_frames": 1,
     "freq_bits": 10,
     "dt_bits": 8,
 }
@@ -332,7 +366,9 @@ def test_t_cfg_05_config_id_is_the_documented_digest_of_the_canonical_json() -> 
     assert text == json.dumps(json.loads(text), sort_keys=True, separators=(",", ":"))
     parsed = json.loads(text)
     assert set(parsed) == {f.name for f in dataclasses.fields(FingerprintConfig)}
-    assert parsed["highpass_hz"] is None  # `null` for None
+    assert parsed["highpass_hz"] == 100.0
+    no_filter = json.loads(dataclasses.replace(config, highpass_hz=None).canonical_json())
+    assert no_filter["highpass_hz"] is None  # `null` for None
     assert config.config_id == hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 

@@ -16,11 +16,11 @@
 
 ## 1. Conventions and notation
 
-| Symbol | Meaning | Candidate value |
+| Symbol | Meaning | Frozen value [candidate] |
 |---|---|---|
-| `fs` | sample rate after preprocessing (Hz) | 11 025 |
-| `N` | FFT / window length (`n_fft`) | 1 024 |
-| `H` | hop length (`hop_length`) | 256 |
+| `fs` | sample rate after preprocessing (Hz) | 8 000 [11 025] |
+| `N` | FFT / window length (`n_fft`) | 1 024 [1 024] |
+| `H` | hop length (`hop_length`) | 128 [256] |
 | `L` | number of samples in the signal | — |
 | `K` | number of STFT frames | `1 + ⌊(L−N)/H⌋` |
 | `B` | number of frequency bins | `N/2 + 1 = 513` |
@@ -28,7 +28,7 @@
 | `b` | bin index, `0 ≤ b < B` | — |
 | `S[b,k]` | log-magnitude spectrogram, dB relative to its maximum | `≤ 0` |
 
-Derived (for the candidate values): bin width `fs/N = 10.767 Hz`; window length `N/fs = 92.88 ms`; hop `H/fs = 23.22 ms`; frame rate `fs/H = 43.07 frames/s`.
+Derived for the frozen values (Phase 10b, §12.1): bin width `fs/N = 7.8125 Hz`; window length `N/fs = 128 ms`; hop `H/fs = 16 ms`; frame rate `fs/H = 62.5 frames/s`. For the candidate values, on which the worked examples of this document are built: 10.767 Hz, 92.88 ms, 23.22 ms, 43.07 frames/s.
 
 **Time is an integer.** Everywhere in storage and matching, time is a **frame index** `k`; conversions to seconds are display-only: frame *start* time `kH/fs`, frame *centre* time `(kH + N/2)/fs`. Offsets between a query and a reference are differences of frame indices, so the constant `N/2` cancels and start-based time is used. (ADR-007.)
 
@@ -113,7 +113,7 @@ An STFT cannot be sharp in both time and frequency: halving the window halves fr
 | `N` | window (ms) | bin width (Hz) | `H = N/4` (ms) | Notes |
 |---|---|---|---|---|
 | 512 | 46.4 | 21.5 | 11.6 | Sharper in time; neighbouring harmonics blur together. |
-| **1 024** | **92.9** | **10.8** | **23.2** | **Candidate.** |
+| **1 024** | **92.9** | **10.8** | **23.2** | **Candidate** (at 11 025 Hz). At the frozen 8 000 Hz with `H = N/8`: 128 ms window, 7.8 Hz bins, 16 ms hop. |
 | 2 048 | 185.8 | 5.4 | 46.4 | Sharper in frequency; blurs note onsets. |
 
 Two sinusoids closer than about the main-lobe width (4 bins ≈ 43 Hz for the candidate) cannot be resolved as separate maxima. Fingerprinting needs *stable, repeatable* maxima rather than precise pitch, which is why moderate resolution is acceptable. Alternatives are examined in EXP-02.
@@ -130,7 +130,7 @@ A query clip generally starts at an arbitrary *sample*, not at a multiple of `H`
 
 ### 5.1 Definition
 
-Let `S` be the spectrogram, `b_min = ⌈peak_min_hz·N/fs⌉`, `b_max = ⌊peak_max_hz·N/fs⌋` (candidate: 5 and 464), and `S' = S[b_min … b_max, :]` — the band is **cropped first**, so out-of-band energy (rumble, the anti-alias transition region) cannot suppress in-band peaks.
+Let `S` be the spectrogram, `b_min = ⌈peak_min_hz·N/fs⌉`, `b_max = ⌊peak_max_hz·N/fs⌋` (frozen: 7 and 460; candidate: 5 and 464), and `S' = S[b_min … b_max, :]` — the band is **cropped first**, so out-of-band energy (rumble, the anti-alias transition region) cannot suppress in-band peaks.
 
 Let `p = peak_neighborhood_bins`, `q = peak_neighborhood_frames` (both **odd**). Define the neighbourhood-maximum
 
@@ -411,9 +411,9 @@ $$\texttt{confidence\_score} = \Big(1 - \frac{v_2}{v_1}\Big)\cdot\min\!\Big(1,\ 
 
 It is reported on `best` only: every other candidate carries `0` (07 §8). It rises with (a) the margin over the runner-up and (b) the absolute evidence. **It is a heuristic ranking aid, not a probability.** It is not calibrated, and no document, UI label, or test may call it a probability or a percentage chance of being correct. If Phase 10 finds that empirical accuracy is a stable, monotone function of the score, the report may state *"observed accuracy by score band on the dev split"* — still not a probability — and only a validated calibration (e.g. isotonic regression checked on the held-out test split) would allow the word (ADR-010).
 
-### 10.4 Candidate thresholds
+### 10.4 Thresholds
 
-`min_votes = 20`, `strong_votes = 50`, `min_ratio = 2.0` — see §11 for how these were chosen, §12 (P-21…P-23) for the register, and EXP-07 for how they will be **calibrated on a dev split and then frozen** before the test split is touched.
+`min_votes = 20`, `strong_votes = 50`, `min_ratio = 2.0` — see §11 for how these were chosen, §12 (P-21…P-23) for the register, and EXP-07 for the calibration. Phase 10b calibrated them on the dev split of real music and kept them (§12.1; [11](11_ARCHITECTURE_DECISIONS.md) ADR-011); they are frozen for the test split.
 
 ## 11. Chance matches and why thresholds need data
 
@@ -423,34 +423,77 @@ Design-time evidence (Appendix A; **synthetic audio, not music**): for unknown 5
 
 ## 12. Parameter register
 
-Every tunable value, in one place. **Status: all Candidate** until its experiment is closed. "Fingerprint-affecting" = changes `config_id`.
+Every tunable value, in one place. "Default" is the shipped value; where Phase 10b changed it, the candidate value it replaced is given in brackets. "Rationale" is the reasoning behind the candidate; the measurements behind the frozen values are in §12.1. "Status": **Accepted** (closed by its experiment and the joint run, [11](11_ARCHITECTURE_DECISIONS.md) ADR-005), **Kept** (listed under an experiment whose value list does not vary it), **Fixed** (no experiment), or **Candidate** (experiment still open). "Fingerprint-affecting" = changes `config_id`.
 
-| ID | Parameter | Default | Rationale | Main risk | Exp. | FP-affecting |
-|---|---|---|---|---|---|---|
-| P-01 | `sample_rate` | 11 025 Hz | Most spectral landmarks used for identification lie below ~5 kHz; 11 025 has Nyquist 5 512 Hz and is an exact `1/4` of 44.1 kHz and `1/2` of 22.05 kHz (cheap, exact polyphase resampling); 4× less data than 44.1 kHz. | Discards > 5.5 kHz (hi-hats, sibilance); may reduce distinctiveness for some material. | EXP-01 | yes |
-| P-02 | `n_fft` | 1 024 | ≈ 93 ms window: long enough for a stable spectrum of a musical note, short enough to follow note changes; 10.8 Hz bins. | Poor resolution of low bass harmonics. | EXP-02 | yes |
-| P-03 | `hop_length` | 256 | 75 % overlap → 23 ms landmark time resolution; a sub-hop misalignment between query and reference is at most 11.6 ms. | 2× frames and compute vs 50 % overlap; adjacent frames highly correlated. | EXP-02 | yes |
-| P-04 | `window` | `"hann"` | Standard low-leakage window; one line → one maximum (§3.3). | Wider main lobe than rectangular. | — | yes |
-| P-05 | `log_epsilon` | `1e-10` | Avoids `log(0)`; ≈ −200 dB below normalised full scale, so it never affects non-silent audio. | None expected. | — | yes |
-| P-06 | `peak_neighborhood_bins` | 21 (±10 bins ≈ ±108 Hz) | Wider than the Hann main lobe (±2 bins) so one spectral line gives one peak; narrower than the harmonic spacing of mid-register notes so harmonics can be separate peaks. | Low notes (harmonics < 108 Hz apart) are suppressed. | EXP-03 | yes |
-| P-07 | `peak_neighborhood_frames` | 41 (±20 frames ≈ ±465 ms) | With P-06 gives an i.i.d.-field density bound ≈ 23 peaks/s; long enough that a sustained tone does not emit a peak every few frames. | Rhythmic detail finer than ~0.5 s is lost. | EXP-03 | yes |
-| P-08 | `peak_floor_db` | -50.0 | Ignore anything > 50 dB below the loudest cell: below typical room/recording noise floors; relative to the maximum so gain-invariant. | Depends on the *global* max: a loud transient raises the floor for the rest of the clip; reference and query maxima differ. | EXP-03 | yes |
-| P-09 | `peak_min_hz` | 50.0 | Little music energy and poor loudspeaker/phone reproduction below 50 Hz; avoids rumble. | Loses sub-bass landmarks. | EXP-03 | yes |
-| P-10 | `peak_max_hz` | 5 000.0 | Just below Nyquist (5 512 Hz) to exclude the anti-alias filter's transition band. | — | EXP-01 | yes |
-| P-11 | `max_peaks_per_second` | 25 | Safety cap above the expected 15–20/s; bounds database growth (≤ 25 × `fan_out` landmarks/s). | When binding, selection depends on 1-s block alignment (§5.3). | EXP-03 | yes |
-| P-12 | `fan_out` | 5 | More targets per anchor raises robustness to missing peaks but multiplies database size and false hits roughly linearly; 5 is a moderate start. | Too few → fragile under noise; too many → bloat. | EXP-04 | yes |
-| P-13 | `target_dt_min_frames` | 1 | Excludes only same-frame pairs (Δ = 0 carries no time information). | Nearby-frame pairs are highly correlated. | EXP-04 | yes |
-| P-14 | `target_dt_max_frames` | 127 (≈ 2.95 s) | A 5 s query then contains many anchors with a full target zone; 127 fits 7 bits. | Longer reach → more pairs/hashes; shorter → hashes more robust but less distinctive. | EXP-04 | yes |
-| P-15 | `freq_quant_bins` | 1 | Start at native resolution; measure before coarsening. | Peak jumping ±1 bin between recordings breaks the hash. | EXP-05 | yes |
-| P-16 | `dt_quant_frames` | 1 | Same reasoning for time difference. | Sub-hop misalignment shifts Δ by ±1. | EXP-05 | yes |
-| P-17 | `freq_bits` | 9 | `max_bin` = 464 < 512 (derived). | — | — | yes |
-| P-18 | `dt_bits` | 7 | `target_dt_max_frames` = 127 < 128 (derived). | — | — | yes |
-| P-19 | `highpass_hz` | `None` | Filtering is applied only if measured to help. | — | EXP-08 | yes |
-| P-20 | `offset_tolerance_frames` | 1 (window of 3 frames ≈ 70 ms) | Absorbs the ±1-frame jitter of §4. | Wider windows admit more chance coincidences. | EXP-06 | no |
-| P-21 | `min_votes` | 20 | Above the chance tail seen at design time (§11). | Library-size dependent; punishes very short clips. | EXP-07 | no |
-| P-22 | `strong_votes` | 50 | Requires clear evidence beyond the chance tail. | Arbitrary until calibrated. | EXP-07 | no |
-| P-23 | `min_ratio` | 2.0 | Best song must clearly beat the second. | Near-duplicate songs always fail it. | EXP-07 | no |
-| P-24 | `top_k` | 5 | Reporting only; supports the top-5 metric. | — | — | no |
+| ID | Parameter | Default | Rationale | Main risk | Exp. | FP-affecting | Status |
+|---|---|---|---|---|---|---|---|
+| P-01 | `sample_rate` | **8 000 Hz** [11 025 Hz] | Most spectral landmarks used for identification lie below ~5 kHz; 11 025 has Nyquist 5 512 Hz and is an exact `1/4` of 44.1 kHz and `1/2` of 22.05 kHz (cheap, exact polyphase resampling); 4× less data than 44.1 kHz. | Discards > 5.5 kHz (hi-hats, sibilance); may reduce distinctiveness for some material. | EXP-01 | yes | Accepted |
+| P-02 | `n_fft` | 1 024 | ≈ 93 ms window: long enough for a stable spectrum of a musical note, short enough to follow note changes; 10.8 Hz bins. | Poor resolution of low bass harmonics. | EXP-02 | yes | Accepted, unchanged |
+| P-03 | `hop_length` | **128** [256] | 75 % overlap → 23 ms landmark time resolution; a sub-hop misalignment between query and reference is at most 11.6 ms. | 2× frames and compute vs 50 % overlap; adjacent frames highly correlated. | EXP-02 | yes | Accepted |
+| P-04 | `window` | `"hann"` | Standard low-leakage window; one line → one maximum (§3.3). | Wider main lobe than rectangular. | — | yes | Fixed |
+| P-05 | `log_epsilon` | `1e-10` | Avoids `log(0)`; ≈ −200 dB below normalised full scale, so it never affects non-silent audio. | None expected. | — | yes | Fixed |
+| P-06 | `peak_neighborhood_bins` | **11** (±5 bins ≈ ±39 Hz at 7.8 Hz/bin) [21: ±10 bins ≈ ±108 Hz at 10.8 Hz/bin] | Wider than the Hann main lobe (±2 bins) so one spectral line gives one peak; narrower than the harmonic spacing of mid-register notes so harmonics can be separate peaks. | Low notes (harmonics < 108 Hz apart) are suppressed. | EXP-03 | yes | Accepted |
+| P-07 | `peak_neighborhood_frames` | **21** (±10 frames ≈ ±160 ms at 16 ms/frame) [41: ±20 frames ≈ ±465 ms] | With P-06 gives an i.i.d.-field density bound ≈ 23 peaks/s; long enough that a sustained tone does not emit a peak every few frames. | Rhythmic detail finer than ~0.5 s is lost. | EXP-03 | yes | Accepted |
+| P-08 | `peak_floor_db` | **-60.0** [-50.0] | Ignore anything > 50 dB below the loudest cell: below typical room/recording noise floors; relative to the maximum so gain-invariant. | Depends on the *global* max: a loud transient raises the floor for the rest of the clip; reference and query maxima differ. | EXP-03 | yes | Accepted |
+| P-09 | `peak_min_hz` | 50.0 | Little music energy and poor loudspeaker/phone reproduction below 50 Hz; avoids rumble. | Loses sub-bass landmarks. | EXP-03 | yes | Kept (not varied by EXP-03) |
+| P-10 | `peak_max_hz` | **3 600.0** (0.9 × Nyquist) [5 000.0] | Just below Nyquist (5 512 Hz) to exclude the anti-alias filter's transition band. | — | EXP-01 | yes | Accepted with P-01 |
+| P-11 | `max_peaks_per_second` | **15** [25] | Safety cap above the expected 15–20/s; bounds database growth (≤ 25 × `fan_out` landmarks/s). | When binding, selection depends on 1-s block alignment (§5.3). | EXP-03 | yes | Accepted |
+| P-12 | `fan_out` | 5 | More targets per anchor raises robustness to missing peaks but multiplies database size and false hits roughly linearly; 5 is a moderate start. | Too few → fragile under noise; too many → bloat. | EXP-04 | yes | Accepted, unchanged |
+| P-13 | `target_dt_min_frames` | 1 | Excludes only same-frame pairs (Δ = 0 carries no time information). | Nearby-frame pairs are highly correlated. | EXP-04 | yes | Kept (not varied by EXP-04) |
+| P-14 | `target_dt_max_frames` | 127 (≈ 2.03 s at the frozen hop; 2.95 s before) | A 5 s query then contains many anchors with a full target zone; 127 fits 7 bits. | Longer reach → more pairs/hashes; shorter → hashes more robust but less distinctive. | EXP-04 | yes | Accepted, unchanged |
+| P-15 | `freq_quant_bins` | 1 | Start at native resolution; measure before coarsening. | Peak jumping ±1 bin between recordings breaks the hash. | EXP-05 | yes | Accepted, unchanged |
+| P-16 | `dt_quant_frames` | **2** [1] | Same reasoning for time difference. | Sub-hop misalignment shifts Δ by ±1. | EXP-05 | yes | Accepted |
+| P-17 | `freq_bits` | 9 | `max_bin` = 460 < 512 at the frozen values (464 at the candidate values). | — | — | yes | Derived; kept |
+| P-18 | `dt_bits` | 7 | `target_dt_max_frames` = 127 < 128 (derived). With `dt_quant_frames = 2` the stored field is at most 63, which would fit 6 bits; 7 is kept because the bit width changes only the hash layout, not what is matched. | — | — | yes | Derived; kept |
+| P-19 | `highpass_hz` | **100.0** [`None`] | Filtering is applied only if measured to help. | — | EXP-08 | yes | Accepted |
+| P-20 | `offset_tolerance_frames` | **2** (window of 5 frames ≈ 80 ms at 16 ms/frame) [1: 3 frames ≈ 70 ms] | Absorbs the ±1-frame jitter of §4. | Wider windows admit more chance coincidences. | EXP-06 | no | Accepted |
+| P-21 | `min_votes` | 20 | Above the chance tail seen at design time (§11). | Library-size dependent; punishes very short clips. | EXP-07 | no | Accepted, unchanged |
+| P-22 | `strong_votes` | 50 | Requires clear evidence beyond the chance tail. | Arbitrary until calibrated. | EXP-07 | no | Accepted, unchanged |
+| P-23 | `min_ratio` | 2.0 | Best song must clearly beat the second. | Near-duplicate songs always fail it. | EXP-07 | no | Accepted, unchanged |
+| P-24 | `top_k` | 5 | Reporting only; supports the top-5 metric. | — | — | no | Fixed (reporting only) |
+
+
+### 12.1 Frozen values (Phase 10b measurements)
+
+Dev pool only: 500 library songs, 2 500 known clips per condition (clean 5 s, 5 s at 10 dB SNR white noise, clean 2 s) and 1 860 unknown clips, query seed 42; real music ([08](08_TESTING_AND_EVALUATION.md) §6, `data/manifests/tracks.csv`). Top-1 is the mean over the three conditions; rows are database rows relative to the candidate baseline (9 896 283). Every setting below had **0 / 1 860** false accepts at the candidate thresholds. The baseline gave 99.64 / 98.48 / 98.92 %, mean **99.01 %**.
+
+| Parameter | Adopted value | Mean top-1 alone (Δ vs baseline) | Rows | Other values tried (mean top-1, rows) | Result file |
+|---|---|---|---|---|---|
+| P-01 `sample_rate` (+ P-10) | 8 000 Hz | 99.11 % (+0.09) | 0.74× | 22 050 Hz: 98.96 %, 1.27× | `EXP-01_dev_20270101T134217Z_fbf5e77.json` |
+| P-03 `hop_length` | 128 | 99.55 % (+0.53) | 1.32× | 512: 96.60 %, 0.54×; `n_fft` 512: 98.96 %; 2 048: 98.85 % | `EXP-02_dev_20270101T165437Z_fbf5e77.json` |
+| P-06/07 neighbourhood | 11 × 21 | 99.63 % (+0.61) | 1.37× | 21×21: 99.49 %, 1.32×; 31×61: 98.47 %, 0.49× | `EXP-03_dev_20270101T183459Z_fbf5e77.json` |
+| P-08 `peak_floor_db` | −60 | 99.21 % (+0.20) | 1.03× | −40: 98.41 %, 0.90× | same |
+| P-11 `max_peaks_per_second` | 15 | 99.09 % (+0.08) | 0.77× | 40: 99.01 %, 1.02× (at 25 the cap removed 1.8 % of rows) | same |
+| P-12 `fan_out`, P-14 | unchanged (5, 127) | — | — | `fan_out` 3: 98.79 %, 0.60×; 10: 99.21 %, **2.00×**; 15: 99.28 %, **2.99×** (both over the 1.5× row limit); `dt_max` 63: 99.00 % | `EXP-04_dev_20270101T144328Z_fbf5e77.json` |
+| P-15/16 quantisation | `freq` 1, `dt` 2 | 99.07 % (+0.06) | 1.00× | (2,1) 98.96 %; (4,1) 98.77 %; (2,2) 98.96 %; (4,2) 98.85 % | `EXP-05_dev_20270101T155717Z_fbf5e77.json` |
+| P-20 `offset_tolerance_frames` | 2 | 99.03 % (+0.03) | — | 0: 98.91 % | `EXP-06_dev_20270101T124745Z_fbf5e77.json` |
+| P-19 `highpass_hz` | 100 Hz | 99.09 % (+0.08) | 1.00× | (whitening not run) | `EXP-08_dev_20270101T130952Z_fbf5e77.json` |
+
+**Significance.** The 95 % Wilson half-width of a mean over 7 500 clips near 99 % is about 0.22 percentage points, so by [08](08_TESTING_AND_EVALUATION.md) §4.2 only the hop (+0.53) and the neighbourhood (+0.61) are improvements on their own; the floor (+0.20) and the other adopted values are within noise individually and were adopted as part of the joint set, whose gain is not.
+
+**Joint confirmation (§13.1).** Three candidate sets were run with the EXP-07 scenario and `--config` (configuration files in `experiments/configs/`):
+
+| Set | Parameters changed | Clean 5 s / 10 dB / 2 s | Mean top-1 | Recall at 20 / 2.0 | Rows | Median query | Result file |
+|---|---|---|---|---|---|---|---|
+| C | hop 128, 21×21 | 99.80 / 99.52 / 99.68 | 99.67 % | 99.13 % | 1.37× | 28.4 ms | `EXP-07_dev_20270101T185133Z_fbf5e77.json` |
+| B | C + 8 kHz, cap 15 | 99.80 / 99.80 / 99.64 | 99.75 % | 99.13 % | 0.83× | 20.1 ms | `EXP-07_dev_20270101T190252Z_fbf5e77.json` |
+| **A (frozen)** | all nine adopted values | **99.96 / 99.96 / 99.80** | **99.91 %** | **99.67 %** | **0.84×** | 33.1 ms | `EXP-07_dev_20270101T191700Z_fbf5e77.json` |
+
+All three beat the best single change (99.63 %), so no parameter was reverted. A − B = 0.16 points is within noise; the owner chose A (2027-01-02) because it follows the decision rule literally and keeps more votes per true match (recall at `min_votes = 40`: 98.69 % against 93.19 % for B), at a smaller false-accept margin below the thresholds (EXP-07 grid). `config_id` of the frozen set: `7d743e440aca77dc`.
+
+**Threshold calibration (EXP-07, P-21…P-23).** The frozen fingerprint configuration, one run per library size; known clips are 5 per condition per library song, unknown clips are the same 1 860 each time.
+
+| Library | Result file | Recall at 20 / 2.0 (clean 5 s / 10 dB / 2 s) | False accepts at 20 / 2.0 | Lowest `min_votes` with 0 false accepts: ratio 2.0 / 1.25 | Correct answers that are `STRONG_MATCH` |
+|---|---|---|---|---|---|
+| 100 | `EXP-07_dev_20270101T202615Z_fbf5e77.json` | 99.67 % (100.0 / 99.8 / 99.2) | 0 / 1 860 | 12 / 12 | 97.5 % |
+| 250 | `EXP-07_dev_20270101T203227Z_fbf5e77.json` | 99.79 % (100.0 / 99.92 / 99.44) | 0 / 1 860 | 12 / 15 | 96.9 % |
+| 500 | `EXP-07_dev_20270101T204815Z_fbf5e77.json` (repeat of joint set A) | 99.67 % (99.88 / 99.76 / 99.36) | 0 / 1 860 | 10 / 15 | 96.6 % |
+
+The candidate thresholds are kept: no unknown clip was accepted at `min_votes = 15` at any tested ratio, so every observed chance acceptance had at most 14 votes, at least 6 below `min_votes = 20`; lowering it to 12 would gain at most 0.13 points of recall. **Reproducibility.** The 500-song calibration run repeats joint set A (`EXP-07_dev_20270101T191700Z_fbf5e77.json`) from the same command with the frozen defaults instead of `--config`: apart from the recorded `library_size` (500 instead of “whole pool”, also 500 songs), every accuracy figure, threshold-grid point, query digest and library statistic is identical (`evaluation.scenarios.accuracy_view`; timings excluded).
+
+A smaller library does not lower the chance tail here, because its runner-up songs are weaker, so the ratio test rejects fewer unknown clips.
+
+**Not run.** EXP-03 does not vary P-09, EXP-04 does not vary P-13, and the optional ±frequency window of EXP-04 and the spectral whitening of EXP-08 were not implemented; those parameters keep their candidate values.
 
 ## 13. Experiments (parameter validation plan)
 
@@ -460,8 +503,8 @@ Every tunable value, in one place. **Status: all Candidate** until its experimen
 2. **Design.** One-at-a-time (OAT) from the baseline in §12. Other parameters stay at baseline.
 3. **Conditions.** Clean 5 s excerpts, 5 s at 10 dB SNR, and 2 s clean — plus the unknown-clip set for false-accept rate.
 4. **Metrics.** Top-1 accuracy, recall and false-accept rate at the *current* thresholds, landmark count per second, database rows per song-second, fingerprint time, lookup time.
-5. **Decision rule.** Choose the setting that maximises mean top-1 accuracy over the three conditions, **subject to** false-accept rate ≤ 1 % and ≤ 1.5× baseline database rows; ties go to the cheaper setting.
-6. **Record.** Result JSON in `experiments/results/EXP-xx.json` (config, seed, versions, metrics) and a short entry in [11](11_ARCHITECTURE_DECISIONS.md) changing the parameter's status Candidate → Accepted (or revising it).
+5. **Decision rule.** Choose the setting that maximises mean top-1 accuracy over the three conditions, **subject to** false-accept rate ≤ 1 % and ≤ 1.5× baseline database rows; ties go to the cheaper setting. *A tie is not defined numerically.* [08](08_TESTING_AND_EVALUATION.md) §4.2 says differences smaller than the 95 % interval are not called improvements, which would make most single-parameter gains of Phase 10b ties; the owner applied the rule literally (highest mean wins) when choosing the joint set (§12.1). A later tuning round must fix its tie band before it looks at results.
+6. **Record.** Result JSON in `experiments/results/`, named and laid out as in [08](08_TESTING_AND_EVALUATION.md) §8 (`EXP-xx_dev_<UTC>_<git sha>.json`: config, seed, versions, metrics) and a short entry in [11](11_ARCHITECTURE_DECISIONS.md) changing the parameter's status Candidate → Accepted (or revising it).
 7. **Smoke version.** In the phase that introduces the parameter, run a small synthetic version to confirm the code path; the real-data run is Phase 10.
 
 | ID | Question | Values (baseline in **bold**) | Phase |
@@ -472,13 +515,13 @@ Every tunable value, in one place. **Status: all Candidate** until its experimen
 | EXP-04 | Landmark pairing? | `fan_out` 3/**5**/10/15; `target_dt_max_frames` 63/**127**; optional ±frequency window | 10 |
 | EXP-05 | Hash quantisation? | `freq_quant_bins` **1**/2/4 × `dt_quant_frames` **1**/2 (re-check bit widths) | 10 |
 | EXP-06 | Offset tolerance? | 0 / **1** / 2 frames | 10 |
-| EXP-07 | Decision thresholds? | grid over `min_votes`, `strong_votes`, `min_ratio`; ROC (recall vs false-accept rate) per library size 100 / 250 / 500 | 10 |
+| EXP-07 | Decision thresholds? | grid over `min_votes` × `min_ratio`; ROC (recall vs false-accept rate) per library size 100 / 250 / 500. `strong_votes` only splits accepted answers into strong and weak, so it cannot move recall or false accepts; it is checked against the chance tail instead | 10 |
 | EXP-08 | Pre-filtering / whitening? | none / high-pass 100 Hz / spectral whitening (per-bin mean subtraction of `S`) | 10 |
 | EXP-09 | Scaling and index benefit? | library 10 / 100 / 250 / 500 / 1 000 songs; indexed vs linear scan | 10 |
 
 ### 13.1 Interactions
 
-OAT misses interactions. After the OAT runs, run **one confirmatory joint run** of all chosen values against the baseline on the dev split; if the joint result is not at least as good as the best single change, revert to the baseline for the conflicting parameters and record why.
+OAT misses interactions. After the OAT runs, run **one confirmatory joint run** of all chosen values against the baseline on the dev split; if the joint result is not at least as good as the best single change, revert to the baseline for the conflicting parameters and record why. Phase 10b ran three candidate sets in its joint step because the tie rule was undefined; all three beat the best single change (§12.1).
 
 ### 13.2 Freeze
 

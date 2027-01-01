@@ -283,8 +283,8 @@ GitHub Actions: Ubuntu and macOS runners × Python 3.11/3.12/3.13; steps = insta
 | Class | Fields (default) | Specified in |
 |---|---|---|
 | `AudioConfig` | `min_duration_s=1.0`, `max_duration_s=600.0`, `min_peak_amplitude=1e-4` | [04](04_AUDIO_PROCESSING_SPEC.md) §10 |
-| `FingerprintConfig` | `sample_rate=11025`, `highpass_hz=None`, `n_fft=1024`, `hop_length=256`, `window="hann"`, `log_epsilon=1e-10`, `peak_neighborhood_bins=21`, `peak_neighborhood_frames=41`, `peak_floor_db=-50.0`, `peak_min_hz=50.0`, `peak_max_hz=5000.0`, `max_peaks_per_second=25`, `fan_out=5`, `target_dt_min_frames=1`, `target_dt_max_frames=127`, `freq_quant_bins=1`, `dt_quant_frames=1`, `freq_bits=9`, `dt_bits=7` | [05](05_FINGERPRINT_ALGORITHM.md) §12 |
-| `MatchingConfig` | `offset_tolerance_frames=1`, `min_votes=20`, `strong_votes=50`, `min_ratio=2.0`, `top_k=5` | [05](05_FINGERPRINT_ALGORITHM.md) §10 |
+| `FingerprintConfig` | `sample_rate=8000`, `highpass_hz=100.0`, `n_fft=1024`, `hop_length=128`, `window="hann"`, `log_epsilon=1e-10`, `peak_neighborhood_bins=11`, `peak_neighborhood_frames=21`, `peak_floor_db=-60.0`, `peak_min_hz=50.0`, `peak_max_hz=3600.0`, `max_peaks_per_second=15`, `fan_out=5`, `target_dt_min_frames=1`, `target_dt_max_frames=127`, `freq_quant_bins=1`, `dt_quant_frames=2`, `freq_bits=9`, `dt_bits=7` (frozen in Phase 10b; candidate values in the register) | [05](05_FINGERPRINT_ALGORITHM.md) §12 |
+| `MatchingConfig` | `offset_tolerance_frames=2`, `min_votes=20`, `strong_votes=50`, `min_ratio=2.0`, `top_k=5` | [05](05_FINGERPRINT_ALGORITHM.md) §10 |
 | `LibraryConfig` | `db_path="data/library.sqlite3"`, `min_reference_landmarks=100`, `on_duplicate="error"`, `lookup_chunk_size=900`, `insert_chunk_size=50000`, `backup_before_migrate=True` | [06](06_DATABASE_DESIGN.md) |
 | `EngineConfig` | `audio`, `fingerprint`, `matching`, `library` (instances of the above) | this document |
 
@@ -300,6 +300,8 @@ Highest precedence first:
 4. Dataclass defaults
 
 Unknown keys in a TOML file raise `ConfigurationError` (typos must not pass silently).
+
+TOML has no `null`. In a TOML file, `highpass_hz = 0` (or `0.0`) therefore means `None`, no high-pass filter; this gives the same `config_id` as `None`. Any other value, including `false`, is validated as a cut-off. The rule applies to the file only; explicit arguments pass `None` (added in Phase 10b, when the default became 100 Hz).
 
 ## 8. Logging
 

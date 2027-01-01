@@ -1,0 +1,2075 @@
+{
+  "created_at": "2027-01-01T20:26:15Z",
+  "dataset": {
+    "library_size": 100,
+    "manifest_sha256": "0a0c753b57a6a068636016bde2a8d0f34ca3d5dc2792fe067c68a09509d06439",
+    "n_library": 500,
+    "n_unknown": 124
+  },
+  "dirty": true,
+  "environment": {
+    "cpu_count": 8,
+    "implementation": "cpython",
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "numpy": "2.5.5",
+    "os": "macOS 27.2",
+    "python": "3.12.16",
+    "scipy": "1.18.1",
+    "soundfile": "0.14.0",
+    "sqlite": "3.55.0"
+  },
+  "fingerprint_config": {
+    "dt_bits": 7,
+    "dt_quant_frames": 2,
+    "fan_out": 5,
+    "freq_bits": 9,
+    "freq_quant_bins": 1,
+    "highpass_hz": 100.0,
+    "hop_length": 128,
+    "log_epsilon": 1e-10,
+    "max_peaks_per_second": 15,
+    "n_fft": 1024,
+    "peak_floor_db": -60.0,
+    "peak_max_hz": 3600.0,
+    "peak_min_hz": 50.0,
+    "peak_neighborhood_bins": 11,
+    "peak_neighborhood_frames": 21,
+    "sample_rate": 8000,
+    "target_dt_max_frames": 127,
+    "target_dt_min_frames": 1,
+    "window": "hann"
+  },
+  "fingerprint_config_id": "7d743e440aca77dc",
+  "git_sha": "fbf5e77",
+  "input_rejected": 0,
+  "matching_config": {
+    "min_ratio": 2.0,
+    "min_votes": 20,
+    "offset_tolerance_frames": 2,
+    "strong_votes": 50,
+    "top_k": 5
+  },
+  "note": "ROC per library size: run once per --library-size (100, 250, 500).",
+  "per_length": 5,
+  "pool": "dev",
+  "results": {
+    "all": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0020610437666327727
+        ],
+        "count": 0,
+        "n": 1860,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.002554430720181488
+        ],
+        "count": 0,
+        "n": 1500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.0014246155236142533,
+          0.007779452325099359
+        ],
+        "count": 5,
+        "n": 1500,
+        "value": 0.0033333333333333335
+      },
+      "n_known": 1500,
+      "n_unknown": 1860,
+      "offset_error_median": 0.2704081632653015,
+      "offset_error_p95": 0.5374149659864997,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 1458,
+        "CA:WEAK_MATCH": 37,
+        "CR:NO_MATCH": 1860,
+        "M:NO_MATCH": 5
+      },
+      "outcomes": {
+        "CA": 1495,
+        "CR": 1860,
+        "FA": 0,
+        "M": 5,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9974370479291942,
+          1.0
+        ],
+        "count": 1495,
+        "n": 1495,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9922205476749006,
+          0.9985753844763858
+        ],
+        "count": 1495,
+        "n": 1500,
+        "value": 0.9966666666666667
+      },
+      "top1": {
+        "ci95": [
+          0.9951514387039899,
+          0.999634275724416
+        ],
+        "count": 1498,
+        "n": 1500,
+        "value": 0.9986666666666667
+      },
+      "top5": {
+        "ci95": [
+          0.9951514387039899,
+          0.999634275724416
+        ],
+        "count": 1498,
+        "n": 1500,
+        "value": 0.9986666666666667
+      }
+    },
+    "clean-2s": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.007624340461552241
+        ],
+        "count": 0,
+        "n": 500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.0031153151800622394,
+          0.020387035834105168
+        ],
+        "count": 4,
+        "n": 500,
+        "value": 0.008
+      },
+      "n_known": 500,
+      "n_unknown": 620,
+      "offset_error_median": 0.25878684807230456,
+      "offset_error_p95": 0.5632086167802299,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 460,
+        "CA:WEAK_MATCH": 36,
+        "CR:NO_MATCH": 620,
+        "M:NO_MATCH": 4
+      },
+      "outcomes": {
+        "CA": 496,
+        "CR": 620,
+        "FA": 0,
+        "M": 4,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9923146454682699,
+          1.0
+        ],
+        "count": 496,
+        "n": 496,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9796129641658948,
+          0.9968846848199379
+        ],
+        "count": 496,
+        "n": 500,
+        "value": 0.992
+      },
+      "top1": {
+        "ci95": [
+          0.9855342847848231,
+          0.9989023694773173
+        ],
+        "count": 498,
+        "n": 500,
+        "value": 0.996
+      },
+      "top5": {
+        "ci95": [
+          0.9855342847848231,
+          0.9989023694773173
+        ],
+        "count": 498,
+        "n": 500,
+        "value": 0.996
+      }
+    },
+    "clean-5s": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.007624340461552241
+        ],
+        "count": 0,
+        "n": 500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.0,
+          0.007624340461552241
+        ],
+        "count": 0,
+        "n": 500,
+        "value": 0.0
+      },
+      "n_known": 500,
+      "n_unknown": 620,
+      "offset_error_median": 0.27395124716531427,
+      "offset_error_p95": 0.5215419501137148,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 499,
+        "CA:WEAK_MATCH": 1,
+        "CR:NO_MATCH": 620
+      },
+      "outcomes": {
+        "CA": 500,
+        "CR": 620,
+        "FA": 0,
+        "M": 0,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      },
+      "top1": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      },
+      "top5": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      }
+    },
+    "white-10dB": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.007624340461552241
+        ],
+        "count": 0,
+        "n": 500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.0003531363945592741,
+          0.01124070670514676
+        ],
+        "count": 1,
+        "n": 500,
+        "value": 0.002
+      },
+      "n_known": 500,
+      "n_unknown": 620,
+      "offset_error_median": 0.27465986394599895,
+      "offset_error_p95": 0.5405328798187838,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 499,
+        "CR:NO_MATCH": 620,
+        "M:NO_MATCH": 1
+      },
+      "outcomes": {
+        "CA": 499,
+        "CR": 620,
+        "FA": 0,
+        "M": 1,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9923604970248407,
+          1.0
+        ],
+        "count": 499,
+        "n": 499,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9887592932948533,
+          0.9996468636054409
+        ],
+        "count": 499,
+        "n": 500,
+        "value": 0.998
+      },
+      "top1": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      },
+      "top5": {
+        "ci95": [
+          0.9923756595384479,
+          1.0
+        ],
+        "count": 500,
+        "n": 500,
+        "value": 1.0
+      }
+    }
+  },
+  "scenario": "EXP-07",
+  "schema_version": 1,
+  "seed": 42,
+  "title": "Decision thresholds",
+  "variants": [
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 2,
+        "fan_out": 5,
+        "freq_bits": 9,
+        "freq_quant_bins": 1,
+        "highpass_hz": 100.0,
+        "hop_length": 128,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 15,
+        "n_fft": 1024,
+        "peak_floor_db": -60.0,
+        "peak_max_hz": 3600.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 11,
+        "peak_neighborhood_frames": 21,
+        "sample_rate": 8000,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "7d743e440aca77dc",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "baseline",
+      "latency_ms": {
+        "hashing": {
+          "max": 1.6010840045055375,
+          "median": 0.07320800796151161,
+          "min": 0.050332993851043284,
+          "n": 3360,
+          "p95": 0.09229200077243149
+        },
+        "lookup": {
+          "max": 33.682332999887876,
+          "median": 3.412000005482696,
+          "min": 0.11670800449792296,
+          "n": 3360,
+          "p95": 7.965833996422589
+        },
+        "peaks": {
+          "max": 6.1552499973913655,
+          "median": 2.363749998039566,
+          "min": 0.8479999960400164,
+          "n": 3360,
+          "p95": 2.5914169964380562
+        },
+        "preprocess": {
+          "max": 18.171290997997858,
+          "median": 3.372999999555759,
+          "min": 1.7738749884301797,
+          "n": 3360,
+          "p95": 3.73616699653212
+        },
+        "register": {
+          "max": 1200.7590830035042,
+          "median": 615.8121659973403,
+          "min": 254.62958299613092,
+          "n": 100,
+          "p95": 944.1349580010865
+        },
+        "stft": {
+          "max": 15.096959003130905,
+          "median": 1.8050419894279912,
+          "min": 0.6582909991266206,
+          "n": 3360,
+          "p95": 2.079208003124222
+        },
+        "total": {
+          "max": 45.13020800368395,
+          "median": 13.077333002001978,
+          "min": 3.9454170037060976,
+          "n": 3360,
+          "p95": 18.591083004139364
+        },
+        "voting": {
+          "max": 15.800791996298358,
+          "median": 1.8930829974124208,
+          "min": 0.12312499166000634,
+          "n": 3360,
+          "p95": 2.555541999754496
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 1695619,
+        "n_pool_tracks": 100,
+        "n_songs": 100,
+        "posting_stats": {
+          "max_postings": 325,
+          "mean_postings": 3.441735137943913,
+          "n_distinct_hashes": 492664,
+          "n_rows": 1695619,
+          "p50_postings": 1,
+          "p99_postings": 35,
+          "share_hashes_multi_song": 0.3918634200997028
+        },
+        "registration_failed": {}
+      },
+      "library_size": 100,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 2,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [],
+      "queries_sha256": "b33da17496d66f99c0760b5aae710a3f07e93008dbd22812e34bf4ddb3096273",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.0014246155236142533,
+              0.007779452325099359
+            ],
+            "count": 5,
+            "n": 1500,
+            "value": 0.0033333333333333335
+          },
+          "n_known": 1500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.2704081632653015,
+          "offset_error_p95": 0.5374149659864997,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1458,
+            "CA:WEAK_MATCH": 37,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 5
+          },
+          "outcomes": {
+            "CA": 1495,
+            "CR": 1860,
+            "FA": 0,
+            "M": 5,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9974370479291942,
+              1.0
+            ],
+            "count": 1495,
+            "n": 1495,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          },
+          "top1": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          },
+          "top5": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.007624340461552241
+            ],
+            "count": 0,
+            "n": 500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.0031153151800622394,
+              0.020387035834105168
+            ],
+            "count": 4,
+            "n": 500,
+            "value": 0.008
+          },
+          "n_known": 500,
+          "n_unknown": 620,
+          "offset_error_median": 0.25878684807230456,
+          "offset_error_p95": 0.5632086167802299,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 460,
+            "CA:WEAK_MATCH": 36,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 4
+          },
+          "outcomes": {
+            "CA": 496,
+            "CR": 620,
+            "FA": 0,
+            "M": 4,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9923146454682699,
+              1.0
+            ],
+            "count": 496,
+            "n": 496,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9796129641658948,
+              0.9968846848199379
+            ],
+            "count": 496,
+            "n": 500,
+            "value": 0.992
+          },
+          "top1": {
+            "ci95": [
+              0.9855342847848231,
+              0.9989023694773173
+            ],
+            "count": 498,
+            "n": 500,
+            "value": 0.996
+          },
+          "top5": {
+            "ci95": [
+              0.9855342847848231,
+              0.9989023694773173
+            ],
+            "count": 498,
+            "n": 500,
+            "value": 0.996
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.007624340461552241
+            ],
+            "count": 0,
+            "n": 500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.0,
+              0.007624340461552241
+            ],
+            "count": 0,
+            "n": 500,
+            "value": 0.0
+          },
+          "n_known": 500,
+          "n_unknown": 620,
+          "offset_error_median": 0.27395124716531427,
+          "offset_error_p95": 0.5215419501137148,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 499,
+            "CA:WEAK_MATCH": 1,
+            "CR:NO_MATCH": 620
+          },
+          "outcomes": {
+            "CA": 500,
+            "CR": 620,
+            "FA": 0,
+            "M": 0,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          },
+          "top1": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          },
+          "top5": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.007624340461552241
+            ],
+            "count": 0,
+            "n": 500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.0003531363945592741,
+              0.01124070670514676
+            ],
+            "count": 1,
+            "n": 500,
+            "value": 0.002
+          },
+          "n_known": 500,
+          "n_unknown": 620,
+          "offset_error_median": 0.27465986394599895,
+          "offset_error_p95": 0.5405328798187838,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 499,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 1
+          },
+          "outcomes": {
+            "CA": 499,
+            "CR": 620,
+            "FA": 0,
+            "M": 1,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9923604970248407,
+              1.0
+            ],
+            "count": 499,
+            "n": 499,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9887592932948533,
+              0.9996468636054409
+            ],
+            "count": 499,
+            "n": 500,
+            "value": 0.998
+          },
+          "top1": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          },
+          "top5": {
+            "ci95": [
+              0.9923756595384479,
+              1.0
+            ],
+            "count": 500,
+            "n": 500,
+            "value": 1.0
+          }
+        }
+      },
+      "skipped_queries": 0,
+      "threshold_grid": [
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.21206824011837355,
+              0.25033238668494145
+            ],
+            "count": 429,
+            "n": 1860,
+            "value": 0.2306451612903226
+          },
+          "min_ratio": 1.25,
+          "min_votes": 5,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.06214672442507165,
+              0.08584947853267719
+            ],
+            "count": 136,
+            "n": 1860,
+            "value": 0.07311827956989247
+          },
+          "min_ratio": 1.5,
+          "min_votes": 5,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.004488902714349789,
+              0.012594878027839049
+            ],
+            "count": 14,
+            "n": 1860,
+            "value": 0.007526881720430108
+          },
+          "min_ratio": 2.0,
+          "min_votes": 5,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 5,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.02185067020706682,
+              0.037082163538456774
+            ],
+            "count": 53,
+            "n": 1860,
+            "value": 0.02849462365591398
+          },
+          "min_ratio": 1.25,
+          "min_votes": 8,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.013560996375196,
+              0.02605688983032694
+            ],
+            "count": 35,
+            "n": 1860,
+            "value": 0.01881720430107527
+          },
+          "min_ratio": 1.5,
+          "min_votes": 8,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0021810195386683913,
+              0.008464445356853562
+            ],
+            "count": 8,
+            "n": 1860,
+            "value": 0.004301075268817204
+          },
+          "min_ratio": 2.0,
+          "min_votes": 8,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 8,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9951514387039899,
+              0.999634275724416
+            ],
+            "count": 1498,
+            "n": 1500,
+            "value": 0.9986666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0008366100775634297,
+              0.005516644253513933
+            ],
+            "count": 4,
+            "n": 1860,
+            "value": 0.002150537634408602
+          },
+          "min_ratio": 1.25,
+          "min_votes": 10,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0002949270364921457,
+              0.003912222012362921
+            ],
+            "count": 2,
+            "n": 1860,
+            "value": 0.001075268817204301
+          },
+          "min_ratio": 1.5,
+          "min_votes": 10,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              9.491197980607829e-05,
+              0.0030391844279378417
+            ],
+            "count": 1,
+            "n": 1860,
+            "value": 0.0005376344086021505
+          },
+          "min_ratio": 2.0,
+          "min_votes": 10,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 10,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 12,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 12,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 12,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 12,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9941361954746901,
+              0.9993195915280092
+            ],
+            "count": 1497,
+            "n": 1500,
+            "value": 0.998
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 15,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9931633478220959,
+              0.9989625117548969
+            ],
+            "count": 1496,
+            "n": 1500,
+            "value": 0.9973333333333333
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 15,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9931633478220959,
+              0.9989625117548969
+            ],
+            "count": 1496,
+            "n": 1500,
+            "value": 0.9973333333333333
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 15,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9931633478220959,
+              0.9989625117548969
+            ],
+            "count": 1496,
+            "n": 1500,
+            "value": 0.9973333333333333
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 15,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9931633478220959,
+              0.9989625117548969
+            ],
+            "count": 1496,
+            "n": 1500,
+            "value": 0.9973333333333333
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 20,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 20,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 20,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 20,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 25,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 25,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 25,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 25,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 30,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 30,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 30,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 30,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9922205476749006,
+              0.9985753844763858
+            ],
+            "count": 1495,
+            "n": 1500,
+            "value": 0.9966666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 40,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9843943504914644,
+              0.9944322348284642
+            ],
+            "count": 1486,
+            "n": 1500,
+            "value": 0.9906666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 40,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9843943504914644,
+              0.9944322348284642
+            ],
+            "count": 1486,
+            "n": 1500,
+            "value": 0.9906666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 40,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9843943504914644,
+              0.9944322348284642
+            ],
+            "count": 1486,
+            "n": 1500,
+            "value": 0.9906666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 40,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.9843943504914644,
+              0.9944322348284642
+            ],
+            "count": 1486,
+            "n": 1500,
+            "value": 0.9906666666666667
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.25,
+          "min_votes": 50,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.962369637905843,
+              0.9792189794943057
+            ],
+            "count": 1458,
+            "n": 1500,
+            "value": 0.972
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 1.5,
+          "min_votes": 50,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.962369637905843,
+              0.9792189794943057
+            ],
+            "count": 1458,
+            "n": 1500,
+            "value": 0.972
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 2.0,
+          "min_votes": 50,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.962369637905843,
+              0.9792189794943057
+            ],
+            "count": 1458,
+            "n": 1500,
+            "value": 0.972
+          }
+        },
+        {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "min_ratio": 3.0,
+          "min_votes": 50,
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.002554430720181488
+            ],
+            "count": 0,
+            "n": 1500,
+            "value": 0.0
+          },
+          "recall": {
+            "ci95": [
+              0.962369637905843,
+              0.9792189794943057
+            ],
+            "count": 1458,
+            "n": 1500,
+            "value": 0.972
+          }
+        }
+      ]
+    }
+  ]
+}

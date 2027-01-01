@@ -15,8 +15,9 @@ import sys
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
-from sonic_fingerprint.config import AudioConfig, FingerprintConfig
+from sonic_fingerprint.config import AudioConfig
 from sonic_fingerprint.evaluation.synthetic import make_song
 from sonic_fingerprint.fingerprint.generator import FingerprintGenerator
 from sonic_fingerprint.fingerprint.hashing import unpack_hash
@@ -25,7 +26,7 @@ from sonic_fingerprint.signal_processing.peaks import detect_peaks
 from sonic_fingerprint.signal_processing.stft import compute_spectrogram
 from sonic_fingerprint.visualization import plots
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 HAS_MATPLOTLIB = importlib.util.find_spec("matplotlib") is not None
 needs_matplotlib = pytest.mark.skipif(
     not HAS_MATPLOTLIB, reason="matplotlib not installed (optional extra 'viz')"

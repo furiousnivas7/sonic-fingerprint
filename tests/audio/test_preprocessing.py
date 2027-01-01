@@ -7,11 +7,13 @@ they measure the resampling filter, not the click of a tone switching on at full
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
 from sonic_fingerprint.audio import preprocessing
 from sonic_fingerprint.audio.preprocessing import (
@@ -20,13 +22,14 @@ from sonic_fingerprint.audio.preprocessing import (
     resample,
     to_mono,
 )
-from sonic_fingerprint.config import AudioConfig, FingerprintConfig
+from sonic_fingerprint.config import AudioConfig
 from sonic_fingerprint.errors import SilentAudioError
 from sonic_fingerprint.models import PreparedAudio
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 AUDIO = AudioConfig()
-ANALYSIS_RATE = FP.sample_rate  # 11 025 Hz (P-01)
+ANALYSIS_RATE = FP.sample_rate  # 11 025 Hz, the docs/04 section 6 worked rate
+FROZEN_RATE = 8000  # the frozen default (ADR-005); tests/test_config.py pins it
 FADE_S = 0.01  # 10 ms raised-cosine fade for attenuation measurements
 
 
@@ -136,6 +139,26 @@ def test_resample_matches_the_docs_04_table(  # type: ignore[no-untyped-def]
     out = resample(x, source_rate, ANALYSIS_RATE)
     assert out.dtype == np.float32
     assert out.shape == (math.ceil(len(x) * up / down),) == (33075,)
+
+
+@pytest.mark.parametrize(
+    ("source_rate", "up", "down"),
+    [(44100, 80, 441), (22050, 160, 441), (48000, 1, 6), (16000, 1, 2)],
+)
+def test_resample_matches_the_docs_04_table_at_the_frozen_rate(  # type: ignore[no-untyped-def]
+    tone, source_rate: int, up: int, down: int
+) -> None:
+    """docs/04 section 6 table, frozen column: 8 000 Hz, a 3 s length of 24 000, float32."""
+    x = tone(1000.0, 3.0, source_rate)
+    out = resample(x, source_rate, FROZEN_RATE)
+    assert out.dtype == np.float32
+    assert out.shape == (math.ceil(len(x) * up / down),) == (24000,)
+
+
+def test_the_frozen_rate_needs_no_resampling_for_8khz_sources(tone) -> None:  # type: ignore[no-untyped-def]
+    """docs/04 section 6 table: equal rates return ``x`` itself."""
+    x = tone(1000.0, 3.0, FROZEN_RATE)
+    assert resample(x, FROZEN_RATE, FROZEN_RATE) is x
 
 
 def test_t_pre_08_an_8khz_tone_at_44100_is_attenuated_by_60_db(tone) -> None:  # type: ignore[no-untyped-def]
@@ -294,7 +317,7 @@ def test_t_pre_14_input_audio_is_unchanged(  # type: ignore[no-untyped-def]
     channels = np.stack([tone(1000.0 * (c + 1), 1.0, source_rate) for c in range(n_channels)], 1)
     audio = audio_data(channels, source_rate, writeable=True)
     before = audio.samples.copy()
-    preprocess_audio(audio, FingerprintConfig(highpass_hz=highpass_hz), AUDIO)
+    preprocess_audio(audio, dataclasses.replace(FP, highpass_hz=highpass_hz), AUDIO)
     np.testing.assert_array_equal(audio.samples, before)
     assert audio.samples.flags.writeable
 
@@ -313,7 +336,7 @@ def test_t_pre_16_highpass_off_leaves_the_signal_unchanged(tone, audio_data) -> 
     """T-PRE-16 (off): with ``highpass_hz=None`` the output is mono -> resample -> normalise."""
     stereo = np.stack([tone(20.0, 3.0, 44100), tone(1000.0, 3.0, 44100)], axis=1)
     prepared = preprocess_audio(
-        audio_data(stereo, 44100), FingerprintConfig(highpass_hz=None), AUDIO
+        audio_data(stereo, 44100), dataclasses.replace(FP, highpass_hz=None), AUDIO
     )
     expected, _ = peak_normalize(
         resample(to_mono(stereo), 44100, ANALYSIS_RATE), AUDIO.min_peak_amplitude
@@ -329,7 +352,7 @@ def test_t_pre_16_highpass_attenuates_a_20hz_tone_by_20_db(tone, audio_data) -> 
     """
     mix = tone(20.0, 3.0, fade_s=0.2) + tone(1000.0, 3.0, fade_s=0.2)
     before = _amplitude_at(mix, 20.0, ANALYSIS_RATE) / _amplitude_at(mix, 1000.0, ANALYSIS_RATE)
-    prepared = preprocess_audio(audio_data(mix), FingerprintConfig(highpass_hz=100.0), AUDIO)
+    prepared = preprocess_audio(audio_data(mix), dataclasses.replace(FP, highpass_hz=100.0), AUDIO)
     after = _amplitude_at(prepared.samples, 20.0, ANALYSIS_RATE) / _amplitude_at(
         prepared.samples, 1000.0, ANALYSIS_RATE
     )
@@ -339,14 +362,16 @@ def test_t_pre_16_highpass_attenuates_a_20hz_tone_by_20_db(tone, audio_data) -> 
 def test_highpass_runs_before_normalisation_and_keeps_float32(tone, audio_data) -> None:  # type: ignore[no-untyped-def]
     """docs/04 section 8: filtering comes first, so the final peak is still exactly 1.0."""
     mix = tone(20.0, 2.0, 44100) + tone(1000.0, 2.0, 44100)
-    prepared = preprocess_audio(audio_data(mix, 44100), FingerprintConfig(highpass_hz=100.0), AUDIO)
+    prepared = preprocess_audio(
+        audio_data(mix, 44100), dataclasses.replace(FP, highpass_hz=100.0), AUDIO
+    )
     assert prepared.samples.dtype == np.float32
     assert float(np.max(np.abs(prepared.samples))) == pytest.approx(1.0, abs=1e-6)
 
 
 def test_highpass_needs_more_than_its_padding_length(tone, audio_data) -> None:  # type: ignore[no-untyped-def]
     """docs/07 section 4.2: with the high-pass on, 15 analysis-rate samples are too few."""
-    config = FingerprintConfig(highpass_hz=100.0)
+    config = dataclasses.replace(FP, highpass_hz=100.0)
     burst = tone(1000.0, 16 / ANALYSIS_RATE)
     assert burst.shape == (16,)
     preprocess_audio(audio_data(burst), config, AUDIO)  # 16 samples: accepted
