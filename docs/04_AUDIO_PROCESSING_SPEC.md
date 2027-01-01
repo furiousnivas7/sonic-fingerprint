@@ -150,7 +150,7 @@ Averaging keeps content common to the channels at full level and is the standard
 
 ## 6. Resampling
 
-**Target rate:** `FingerprintConfig.sample_rate` (candidate 11 025 Hz; EXP-01).
+**Target rate:** `FingerprintConfig.sample_rate`: **8 000 Hz**, frozen in Phase 10b (EXP-01 and the joint run; [11](11_ARCHITECTURE_DECISIONS.md) ADR-005). The candidate was 11 025 Hz; the worked examples and unit tests of this document still use it (`tests/candidate_config.py`), so the table lists both targets.
 
 ```text
 resample(x, source_rate, target_rate):
@@ -159,20 +159,20 @@ resample(x, source_rate, target_rate):
   return scipy.signal.resample_poly(x, up, down)        # default Kaiser anti-aliasing FIR, zero-phase
 ```
 
-| Source rate | `up / down` to 11 025 Hz |
-|---|---|
-| 44 100 | 1 / 4 |
-| 22 050 | 1 / 2 |
-| 48 000 | 147 / 640 |
-| 16 000 | 441 / 640 |
-| 8 000 | 441 / 320 |
+| Source rate | `up / down` to 8 000 Hz (frozen) | `up / down` to 11 025 Hz (candidate, worked examples) |
+|---|---|---|
+| 44 100 | 80 / 441 | 1 / 4 |
+| 22 050 | 160 / 441 | 1 / 2 |
+| 48 000 | 1 / 6 | 147 / 640 |
+| 16 000 | 1 / 2 | 441 / 640 |
+| 8 000 | none (`x` returned) | 441 / 320 |
 
 Requirements:
 
 - Output length is `ceil(len(x) · up / down)` — asserted in tests.
 - Duration is preserved within one output sample.
-- Content above the new Nyquist (target/2 = 5 512.5 Hz) is attenuated by the polyphase anti-alias filter. Test: an 8 kHz tone in 44.1 kHz audio, faded in and out over 10 ms (raised cosine), is attenuated ≥ 60 dB over the whole output (`T-PRE-08`). **Measured (Phase 03): 63.9 dB**, identical on scipy 1.18.1 and 1.11.1, and for 48 kHz input. The fade matters: a tone that starts at full level at t = 0 is not band-limited, and its first output sample alone brings the whole-signal figure to 53.7 dB. That is the onset, not aliasing; excluding the first sample gives 62.8 dB.
-- Upsampling (source < target, e.g. 8 kHz → 11 025 Hz) is allowed. Content well inside the source band creates no measurable images: a 1 kHz tone at 8 kHz leaves −72 dB of energy above 4 kHz (tested).
+- Content above the new Nyquist (target/2: 4 000 Hz at the frozen rate, 5 512.5 Hz at 11 025 Hz) is attenuated by the polyphase anti-alias filter. Test: an 8 kHz tone in 44.1 kHz audio, faded in and out over 10 ms (raised cosine), is attenuated ≥ 60 dB over the whole output (`T-PRE-08`). **Measured (Phase 03): 63.9 dB**, identical on scipy 1.18.1 and 1.11.1, and for 48 kHz input. The fade matters: a tone that starts at full level at t = 0 is not band-limited, and its first output sample alone brings the whole-signal figure to 53.7 dB. That is the onset, not aliasing; excluding the first sample gives 62.8 dB.
+- Upsampling (source < target, e.g. 8 kHz → 11 025 Hz; at the frozen rate only sources below 8 kHz) is allowed. Content well inside the source band creates no measurable images: a 1 kHz tone at 8 kHz leaves −72 dB of energy above 4 kHz (tested).
 - The result is cast to `float32` explicitly if the SciPy version returns another dtype. (Both tested SciPy versions return `float32` for `float32` input, so the cast is a guard only.) When the rates are equal, `resample` returns `x` itself.
 
 **Known limitation: the filter's transition band.** SciPy's default filter (Kaiser window, β = 5, half-length `10·max(up, down)` taps) does not cut off sharply at the new Nyquist. Measured on faded tones, 44.1 kHz → 11 025 Hz:
@@ -180,6 +180,15 @@ Requirements:
 | Input tone | 6 000 Hz | 6 500 Hz | 7 000 Hz | 7 500 Hz | 8 000 Hz | 10 000 Hz |
 |---|---|---|---|---|---|---|
 | Attenuation | 19.7 dB | 55.2 dB | 58.0 dB | 61.8 dB | 63.9 dB | 68.7 dB |
+
+**At the frozen rate (measured in Phase 10b, scipy 1.18.1; 44.1 kHz and 48 kHz → 8 kHz agree within 0.6 dB):**
+
+| Input tone | 4 100 Hz | 4 200 Hz | 4 300 Hz | 4 400 Hz | 4 500 Hz | 4 600 Hz | 4 700 Hz | 5 000 Hz | 6 000 Hz |
+|---|---|---|---|---|---|---|---|---|---|
+| Attenuation | 8.7 dB | 12.2 dB | 16.7 dB | 22.6 dB | 30.6 dB | 43.4 dB | 57.4 dB | 57.3 dB | 69.7 dB |
+| Folds to | 3 900 Hz | 3 800 Hz | 3 700 Hz | 3 600 Hz | 3 500 Hz | 3 400 Hz | 3 300 Hz | 3 000 Hz | 2 000 Hz |
+
+With the frozen `peak_max_hz = 3 600` (0.9 × Nyquist), folded content above 3.6 kHz is outside the peak band, but 4.4–4.6 kHz folds into 3.4–3.6 kHz at only 23–43 dB below its original level, above the −60 dB peak floor. Reference and query are resampled by the same filter, so the folding is consistent between them; it matters only when the two differ in that band (for example a phone recording). Tones in the passband lose 0.7 dB at 3 600 Hz and 2.4 dB at 3 800 Hz.
 | Folds to | 5 025 Hz | 4 525 Hz | 4 025 Hz | 3 525 Hz | 3 025 Hz | 1 025 Hz |
 
 Content between about 6.0 and 6.5 kHz folds into 4.5–5.0 kHz, the top of the peak band ([05](05_FINGERPRINT_ALGORITHM.md) §5.1), attenuated by only 20–55 dB. `peak_max_hz = 5 000` (P-10) keeps the transition band itself (5.0–5.5 kHz) out of the peak search, but not what folds below it. Upsampling has the mirror effect: for 8 kHz input, a 3.5 kHz tone leaves −30 dB of images above 4 kHz and a 3.9 kHz tone −6 dB. Both effects are deterministic and identical for references and queries, so they add a few spurious peaks rather than breaking matches. A sharper filter (an explicit `window=` argument) would need its own experiment and ADR; it is not a v0.1.0 change.
@@ -232,7 +241,7 @@ All inherit `AudioError` → `SonicFingerprintError`. `{name}` is the file **nam
 | `max_duration_s` | `600.0` | Longest accepted audio |
 | `min_peak_amplitude` | `1e-4` | Below this peak, audio is "silent" |
 
-`FingerprintConfig` fields used by Stage B: `sample_rate` (11 025), `highpass_hz` (`None`). Rationale for 11 025 Hz: [05](05_FINGERPRINT_ALGORITHM.md) §12 (P-01).
+`FingerprintConfig` fields used by Stage B: `sample_rate` (8 000; candidate 11 025), `highpass_hz` (100.0; candidate `None`). Rationale and measurements: [05](05_FINGERPRINT_ALGORITHM.md) §12 (P-01, P-19) and [05](05_FINGERPRINT_ALGORITHM.md) §12.1.
 
 ## 11. Memory and performance
 
@@ -242,8 +251,8 @@ For the maximum accepted input (600 s, stereo, 44.1 kHz), float32:
 |---|---|
 | Decoded stereo | 600 × 44 100 × 2 × 4 B ≈ **212 MB** |
 | Mono (same rate) | ≈ 106 MB |
-| Resampled to 11 025 Hz | ≈ **26 MB** |
-| Magnitude spectrogram (25 836 frames × 513 bins, float32) | ≈ **53 MB** |
+| Resampled to 8 000 Hz (frozen) | ≈ **19 MB** (11 025 Hz: ≈ 26 MB) |
+| Magnitude spectrogram (frozen hop 128: 37 493 frames × 513 bins, float32) | ≈ **77 MB** (candidate hop 256 at 11 025 Hz: 25 836 frames, ≈ 53 MB) |
 
 Rules: free (`del`) the full-rate arrays as soon as the resampled signal exists; do not keep both stereo and mono copies alive; compute the STFT in blocks ([05](05_FINGERPRINT_ALGORITHM.md) §3.4). Peak resident memory for a 10-minute file should stay below ~1 GiB (NFR-03); Phase 12 measures it.
 
@@ -257,8 +266,8 @@ All test audio is generated in code ([08](08_TESTING_AND_EVALUATION.md) §6) —
 |---|---|---|
 | Mono 1 kHz tone | 3 s, 44 100 Hz, amplitude 0.5, WAV PCM_16 | `samples.shape == (132300, 1)`, `sample_rate == 44100`, `duration_s == 3.0` |
 | Stereo, left 1 kHz, right 2 kHz | 3 s, 44 100 Hz | `shape == (132300, 2)`; mono = mean; spectrum shows both tones at half amplitude |
-| 44.1 kHz → 11 025 Hz | the mono tone | length `33075`; dominant frequency 1 000 Hz ± 1 bin |
-| 48 kHz → 11 025 Hz | 3 s tone (144 000 samples) | length `ceil(144000·147/640) = 33075` |
+| 44.1 kHz → 11 025 Hz (worked rate) | the mono tone | length `33075`; dominant frequency 1 000 Hz ± 1 bin |
+| 48 kHz → 11 025 Hz (worked rate) | 3 s tone (144 000 samples) | length `ceil(144000·147/640) = 33075` |
 | Gain | tone × 0.1 and tone × 1.0 | identical `PreparedAudio.samples` within 1e-6 |
 | Silence | 3 s zeros | `SilentAudioError` |
 | 0.5 s audio | tone | `AudioTooShortError` |

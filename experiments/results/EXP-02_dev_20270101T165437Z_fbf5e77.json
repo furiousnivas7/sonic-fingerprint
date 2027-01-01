@@ -1,0 +1,2656 @@
+{
+  "created_at": "2027-01-01T16:54:37Z",
+  "dataset": {
+    "library_size": null,
+    "manifest_sha256": "0a0c753b57a6a068636016bde2a8d0f34ca3d5dc2792fe067c68a09509d06439",
+    "n_library": 500,
+    "n_unknown": 124
+  },
+  "dirty": true,
+  "environment": {
+    "cpu_count": 8,
+    "implementation": "cpython",
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "numpy": "2.5.5",
+    "os": "macOS 27.2",
+    "python": "3.12.16",
+    "scipy": "1.18.1",
+    "soundfile": "0.14.0",
+    "sqlite": "3.55.0"
+  },
+  "fingerprint_config": {
+    "dt_bits": 7,
+    "dt_quant_frames": 1,
+    "fan_out": 5,
+    "freq_bits": 9,
+    "freq_quant_bins": 1,
+    "highpass_hz": null,
+    "hop_length": 256,
+    "log_epsilon": 1e-10,
+    "max_peaks_per_second": 25,
+    "n_fft": 1024,
+    "peak_floor_db": -50.0,
+    "peak_max_hz": 5000.0,
+    "peak_min_hz": 50.0,
+    "peak_neighborhood_bins": 21,
+    "peak_neighborhood_frames": 41,
+    "sample_rate": 11025,
+    "target_dt_max_frames": 127,
+    "target_dt_min_frames": 1,
+    "window": "hann"
+  },
+  "fingerprint_config_id": "77d3c83a3a86fcd4",
+  "git_sha": "fbf5e77",
+  "input_rejected": 0,
+  "matching_config": {
+    "min_ratio": 2.0,
+    "min_votes": 20,
+    "offset_tolerance_frames": 1,
+    "strong_votes": 50,
+    "top_k": 5
+  },
+  "note": "",
+  "per_length": 5,
+  "pool": "dev",
+  "results": {
+    "all": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0020610437666327727
+        ],
+        "count": 0,
+        "n": 1860,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.000511932300512363
+        ],
+        "count": 0,
+        "n": 7500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.039966868337983706,
+          0.049299604374243154
+        ],
+        "count": 333,
+        "n": 7500,
+        "value": 0.0444
+      },
+      "n_known": 7500,
+      "n_unknown": 1860,
+      "offset_error_median": 0.2539062499999982,
+      "offset_error_p95": 0.60546875,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 5968,
+        "CA:WEAK_MATCH": 1199,
+        "CR:NO_MATCH": 1860,
+        "M:NO_MATCH": 333
+      },
+      "outcomes": {
+        "CA": 7167,
+        "CR": 1860,
+        "FA": 0,
+        "M": 333,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9994642945541672,
+          1.0
+        ],
+        "count": 7167,
+        "n": 7167,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9507003956257568,
+          0.9600331316620163
+        ],
+        "count": 7167,
+        "n": 7500,
+        "value": 0.9556
+      },
+      "top1": {
+        "ci95": [
+          0.9876320434870718,
+          0.9921327930098125
+        ],
+        "count": 7426,
+        "n": 7500,
+        "value": 0.9901333333333333
+      },
+      "top5": {
+        "ci95": [
+          0.9898667000268004,
+          0.9938960887408818
+        ],
+        "count": 7441,
+        "n": 7500,
+        "value": 0.9921333333333333
+      }
+    },
+    "clean-2s": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.001534226061782461
+        ],
+        "count": 0,
+        "n": 2500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.048388400553407256,
+          0.06657153742775673
+        ],
+        "count": 142,
+        "n": 2500,
+        "value": 0.0568
+      },
+      "n_known": 2500,
+      "n_unknown": 620,
+      "offset_error_median": 0.2431640625,
+      "offset_error_p95": 179.7128906249999,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 1617,
+        "CA:WEAK_MATCH": 741,
+        "CR:NO_MATCH": 620,
+        "M:NO_MATCH": 142
+      },
+      "outcomes": {
+        "CA": 2358,
+        "CR": 620,
+        "FA": 0,
+        "M": 142,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.998373532310415,
+          1.0
+        ],
+        "count": 2358,
+        "n": 2358,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9334284625722433,
+          0.9516115994465928
+        ],
+        "count": 2358,
+        "n": 2500,
+        "value": 0.9432
+      },
+      "top1": {
+        "ci95": [
+          0.9843319325100014,
+          0.9925669807111506
+        ],
+        "count": 2473,
+        "n": 2500,
+        "value": 0.9892
+      },
+      "top5": {
+        "ci95": [
+          0.9881599796426151,
+          0.9951291145317414
+        ],
+        "count": 2481,
+        "n": 2500,
+        "value": 0.9924
+      }
+    },
+    "clean-5s": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.001534226061782461
+        ],
+        "count": 0,
+        "n": 2500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.010756439290951212,
+          0.02033237367940249
+        ],
+        "count": 37,
+        "n": 2500,
+        "value": 0.0148
+      },
+      "n_known": 2500,
+      "n_unknown": 620,
+      "offset_error_median": 0.2607421875,
+      "offset_error_p95": 0.552734375,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 2422,
+        "CA:WEAK_MATCH": 41,
+        "CR:NO_MATCH": 620,
+        "M:NO_MATCH": 37
+      },
+      "outcomes": {
+        "CA": 2463,
+        "CR": 620,
+        "FA": 0,
+        "M": 37,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9984427621779429,
+          1.0
+        ],
+        "count": 2463,
+        "n": 2463,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9796676263205975,
+          0.9892435607090487
+        ],
+        "count": 2463,
+        "n": 2500,
+        "value": 0.9852
+      },
+      "top1": {
+        "ci95": [
+          0.9931719655145635,
+          0.9981048548512987
+        ],
+        "count": 2491,
+        "n": 2500,
+        "value": 0.9964
+      },
+      "top5": {
+        "ci95": [
+          0.9942313508234155,
+          0.9986430147807479
+        ],
+        "count": 2493,
+        "n": 2500,
+        "value": 0.9972
+      }
+    },
+    "white-10dB": {
+      "false_accept_rate": {
+        "ci95": [
+          0.0,
+          0.0061577485214849206
+        ],
+        "count": 0,
+        "n": 620,
+        "value": 0.0
+      },
+      "misidentification_rate": {
+        "ci95": [
+          0.0,
+          0.001534226061782461
+        ],
+        "count": 0,
+        "n": 2500,
+        "value": 0.0
+      },
+      "miss_rate": {
+        "ci95": [
+          0.05283125895126991,
+          0.07171395045970096
+        ],
+        "count": 154,
+        "n": 2500,
+        "value": 0.0616
+      },
+      "n_known": 2500,
+      "n_unknown": 620,
+      "offset_error_median": 0.2568359375,
+      "offset_error_p95": 0.591796875,
+      "outcome_by_status": {
+        "CA:STRONG_MATCH": 1929,
+        "CA:WEAK_MATCH": 417,
+        "CR:NO_MATCH": 620,
+        "M:NO_MATCH": 154
+      },
+      "outcomes": {
+        "CA": 2346,
+        "CR": 620,
+        "FA": 0,
+        "M": 154,
+        "WA": 0
+      },
+      "precision": {
+        "ci95": [
+          0.9983652263831357,
+          1.0
+        ],
+        "count": 2346,
+        "n": 2346,
+        "value": 1.0
+      },
+      "recall": {
+        "ci95": [
+          0.9282860495402991,
+          0.9471687410487301
+        ],
+        "count": 2346,
+        "n": 2500,
+        "value": 0.9384
+      },
+      "top1": {
+        "ci95": [
+          0.9792065684278435,
+          0.9889058459826523
+        ],
+        "count": 2462,
+        "n": 2500,
+        "value": 0.9848
+      },
+      "top5": {
+        "ci95": [
+          0.9815207815089733,
+          0.9905854959972753
+        ],
+        "count": 2467,
+        "n": 2500,
+        "value": 0.9868
+      }
+    }
+  },
+  "scenario": "EXP-02",
+  "schema_version": 1,
+  "seed": 42,
+  "title": "STFT resolution",
+  "variants": [
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 1,
+        "fan_out": 5,
+        "freq_bits": 9,
+        "freq_quant_bins": 1,
+        "highpass_hz": null,
+        "hop_length": 256,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 25,
+        "n_fft": 1024,
+        "peak_floor_db": -50.0,
+        "peak_max_hz": 5000.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 21,
+        "peak_neighborhood_frames": 41,
+        "sample_rate": 11025,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "77d3c83a3a86fcd4",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "baseline",
+      "latency_ms": {
+        "hashing": {
+          "max": 0.5418750006356277,
+          "median": 0.0839160056784749,
+          "min": 0.04262499714968726,
+          "n": 9360,
+          "p95": 0.10679199476726353
+        },
+        "lookup": {
+          "max": 180.39291700551985,
+          "median": 3.242540995415766,
+          "min": 0.010750001820269972,
+          "n": 9360,
+          "p95": 6.985083004110493
+        },
+        "peaks": {
+          "max": 7.496625003113877,
+          "median": 1.698457999737002,
+          "min": 0.6291250028880313,
+          "n": 9360,
+          "p95": 1.8650409983820282
+        },
+        "preprocess": {
+          "max": 20.130707998760045,
+          "median": 1.955916995939333,
+          "min": 0.8194999973056838,
+          "n": 9360,
+          "p95": 2.1447079998324625
+        },
+        "register": {
+          "max": 3020.9877499946742,
+          "median": 706.4411669998663,
+          "min": 211.62404099595733,
+          "n": 500,
+          "p95": 1262.225792001118
+        },
+        "stft": {
+          "max": 15.645999999833293,
+          "median": 1.266208004381042,
+          "min": 0.4855419974774122,
+          "n": 9360,
+          "p95": 1.4720840044901706
+        },
+        "total": {
+          "max": 202.36124999792082,
+          "median": 15.500292000069749,
+          "min": 2.192542000557296,
+          "n": 9360,
+          "p95": 20.26754099642858
+        },
+        "voting": {
+          "max": 99.39808300259756,
+          "median": 7.039957999950275,
+          "min": 0.018165999790653586,
+          "n": 9360,
+          "p95": 7.966416000272147
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 9896283,
+        "n_pool_tracks": 500,
+        "n_songs": 500,
+        "posting_stats": {
+          "max_postings": 455,
+          "mean_postings": 2.9046349557067574,
+          "n_distinct_hashes": 3407066,
+          "n_rows": 9896283,
+          "p50_postings": 2,
+          "p99_postings": 19,
+          "share_hashes_multi_song": 0.5062710848571762
+        },
+        "registration_failed": {}
+      },
+      "library_size": null,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 1,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [],
+      "queries_sha256": "eb009c9a4836b44e2d8cf641703230d5dc78b697c312b68cf61af392c2f77f30",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.000511932300512363
+            ],
+            "count": 0,
+            "n": 7500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.039966868337983706,
+              0.049299604374243154
+            ],
+            "count": 333,
+            "n": 7500,
+            "value": 0.0444
+          },
+          "n_known": 7500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.2539062499999982,
+          "offset_error_p95": 0.60546875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 5968,
+            "CA:WEAK_MATCH": 1199,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 333
+          },
+          "outcomes": {
+            "CA": 7167,
+            "CR": 1860,
+            "FA": 0,
+            "M": 333,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9994642945541672,
+              1.0
+            ],
+            "count": 7167,
+            "n": 7167,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9507003956257568,
+              0.9600331316620163
+            ],
+            "count": 7167,
+            "n": 7500,
+            "value": 0.9556
+          },
+          "top1": {
+            "ci95": [
+              0.9876320434870718,
+              0.9921327930098125
+            ],
+            "count": 7426,
+            "n": 7500,
+            "value": 0.9901333333333333
+          },
+          "top5": {
+            "ci95": [
+              0.9898667000268004,
+              0.9938960887408818
+            ],
+            "count": 7441,
+            "n": 7500,
+            "value": 0.9921333333333333
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.048388400553407256,
+              0.06657153742775673
+            ],
+            "count": 142,
+            "n": 2500,
+            "value": 0.0568
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.2431640625,
+          "offset_error_p95": 179.7128906249999,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1617,
+            "CA:WEAK_MATCH": 741,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 142
+          },
+          "outcomes": {
+            "CA": 2358,
+            "CR": 620,
+            "FA": 0,
+            "M": 142,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.998373532310415,
+              1.0
+            ],
+            "count": 2358,
+            "n": 2358,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9334284625722433,
+              0.9516115994465928
+            ],
+            "count": 2358,
+            "n": 2500,
+            "value": 0.9432
+          },
+          "top1": {
+            "ci95": [
+              0.9843319325100014,
+              0.9925669807111506
+            ],
+            "count": 2473,
+            "n": 2500,
+            "value": 0.9892
+          },
+          "top5": {
+            "ci95": [
+              0.9881599796426151,
+              0.9951291145317414
+            ],
+            "count": 2481,
+            "n": 2500,
+            "value": 0.9924
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.010756439290951212,
+              0.02033237367940249
+            ],
+            "count": 37,
+            "n": 2500,
+            "value": 0.0148
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.2607421875,
+          "offset_error_p95": 0.552734375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2422,
+            "CA:WEAK_MATCH": 41,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 37
+          },
+          "outcomes": {
+            "CA": 2463,
+            "CR": 620,
+            "FA": 0,
+            "M": 37,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984427621779429,
+              1.0
+            ],
+            "count": 2463,
+            "n": 2463,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9796676263205975,
+              0.9892435607090487
+            ],
+            "count": 2463,
+            "n": 2500,
+            "value": 0.9852
+          },
+          "top1": {
+            "ci95": [
+              0.9931719655145635,
+              0.9981048548512987
+            ],
+            "count": 2491,
+            "n": 2500,
+            "value": 0.9964
+          },
+          "top5": {
+            "ci95": [
+              0.9942313508234155,
+              0.9986430147807479
+            ],
+            "count": 2493,
+            "n": 2500,
+            "value": 0.9972
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.05283125895126991,
+              0.07171395045970096
+            ],
+            "count": 154,
+            "n": 2500,
+            "value": 0.0616
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.2568359375,
+          "offset_error_p95": 0.591796875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1929,
+            "CA:WEAK_MATCH": 417,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 154
+          },
+          "outcomes": {
+            "CA": 2346,
+            "CR": 620,
+            "FA": 0,
+            "M": 154,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9983652263831357,
+              1.0
+            ],
+            "count": 2346,
+            "n": 2346,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9282860495402991,
+              0.9471687410487301
+            ],
+            "count": 2346,
+            "n": 2500,
+            "value": 0.9384
+          },
+          "top1": {
+            "ci95": [
+              0.9792065684278435,
+              0.9889058459826523
+            ],
+            "count": 2462,
+            "n": 2500,
+            "value": 0.9848
+          },
+          "top5": {
+            "ci95": [
+              0.9815207815089733,
+              0.9905854959972753
+            ],
+            "count": 2467,
+            "n": 2500,
+            "value": 0.9868
+          }
+        }
+      },
+      "skipped_queries": 0
+    },
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 1,
+        "fan_out": 5,
+        "freq_bits": 9,
+        "freq_quant_bins": 1,
+        "highpass_hz": null,
+        "hop_length": 128,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 25,
+        "n_fft": 512,
+        "peak_floor_db": -50.0,
+        "peak_max_hz": 5000.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 21,
+        "peak_neighborhood_frames": 41,
+        "sample_rate": 11025,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "9f96ebb5a3f01779",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "n_fft=512",
+      "latency_ms": {
+        "hashing": {
+          "max": 1.3258330000098795,
+          "median": 0.08279100438812748,
+          "min": 0.04149999585933983,
+          "n": 9360,
+          "p95": 0.10529100109124556
+        },
+        "lookup": {
+          "max": 70.97470900043845,
+          "median": 5.048958999395836,
+          "min": 0.010374998964834958,
+          "n": 9360,
+          "p95": 10.66916600393597
+        },
+        "peaks": {
+          "max": 17.86924999760231,
+          "median": 1.6887079982552677,
+          "min": 0.6053339966456406,
+          "n": 9360,
+          "p95": 1.9399590019020252
+        },
+        "preprocess": {
+          "max": 44.12437499559019,
+          "median": 1.9441249969531782,
+          "min": 0.8203750039683655,
+          "n": 9360,
+          "p95": 2.2143329988466576
+        },
+        "register": {
+          "max": 2284.6047909988556,
+          "median": 749.6381249948172,
+          "min": 235.06708400236676,
+          "n": 500,
+          "p95": 1348.0732499956503
+        },
+        "stft": {
+          "max": 61.345125002844725,
+          "median": 1.1984169977949932,
+          "min": 0.47129100130405277,
+          "n": 9360,
+          "p95": 1.4418749997275881
+        },
+        "total": {
+          "max": 160.46433400333626,
+          "median": 17.80391699867323,
+          "min": 2.1252500009723008,
+          "n": 9360,
+          "p95": 24.862457998096943
+        },
+        "voting": {
+          "max": 97.26666599453893,
+          "median": 7.626667000295129,
+          "min": 0.0175420063897036,
+          "n": 9360,
+          "p95": 8.88279199716635
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 10070207,
+        "n_pool_tracks": 500,
+        "n_songs": 500,
+        "posting_stats": {
+          "max_postings": 391,
+          "mean_postings": 4.8874938543576185,
+          "n_distinct_hashes": 2060403,
+          "n_rows": 10070207,
+          "p50_postings": 3,
+          "p99_postings": 37,
+          "share_hashes_multi_song": 0.6842112926451767
+        },
+        "registration_failed": {}
+      },
+      "library_size": null,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 1,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [
+        [
+          "fingerprint",
+          "n_fft",
+          512
+        ],
+        [
+          "fingerprint",
+          "hop_length",
+          128
+        ]
+      ],
+      "queries_sha256": "eb009c9a4836b44e2d8cf641703230d5dc78b697c312b68cf61af392c2f77f30",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.000511932300512363
+            ],
+            "count": 0,
+            "n": 7500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.044785679447249024,
+              0.054608939017665975
+            ],
+            "count": 371,
+            "n": 7500,
+            "value": 0.049466666666666666
+          },
+          "n_known": 7500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.251953125,
+          "offset_error_p95": 0.552734375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 6131,
+            "CA:WEAK_MATCH": 998,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 371
+          },
+          "outcomes": {
+            "CA": 7129,
+            "CR": 1860,
+            "FA": 0,
+            "M": 371,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9994614405993918,
+              1.0
+            ],
+            "count": 7129,
+            "n": 7129,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.945391060982334,
+              0.9552143205527509
+            ],
+            "count": 7129,
+            "n": 7500,
+            "value": 0.9505333333333333
+          },
+          "top1": {
+            "ci95": [
+              0.987040343704244,
+              0.9916583721870943
+            ],
+            "count": 7422,
+            "n": 7500,
+            "value": 0.9896
+          },
+          "top5": {
+            "ci95": [
+              0.988671537368177,
+              0.992959010188413
+            ],
+            "count": 7433,
+            "n": 7500,
+            "value": 0.9910666666666667
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.03919320825630112,
+              0.055797414246098506
+            ],
+            "count": 117,
+            "n": 2500,
+            "value": 0.0468
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.255859375,
+          "offset_error_p95": 0.609375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1861,
+            "CA:WEAK_MATCH": 522,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 117
+          },
+          "outcomes": {
+            "CA": 2383,
+            "CR": 620,
+            "FA": 0,
+            "M": 117,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9983905680846551,
+              1.0
+            ],
+            "count": 2383,
+            "n": 2383,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9442025857539016,
+              0.9608067917436989
+            ],
+            "count": 2383,
+            "n": 2500,
+            "value": 0.9532
+          },
+          "top1": {
+            "ci95": [
+              0.9862322896591932,
+              0.9938617140385612
+            ],
+            "count": 2477,
+            "n": 2500,
+            "value": 0.9908
+          },
+          "top5": {
+            "ci95": [
+              0.9886470922061272,
+              0.9954407745873799
+            ],
+            "count": 2482,
+            "n": 2500,
+            "value": 0.9928
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.00941450400272468,
+              0.018479218491026725
+            ],
+            "count": 33,
+            "n": 2500,
+            "value": 0.0132
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.251953125,
+          "offset_error_p95": 0.51171875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2424,
+            "CA:WEAK_MATCH": 43,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 33
+          },
+          "outcomes": {
+            "CA": 2467,
+            "CR": 620,
+            "FA": 0,
+            "M": 33,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984452831617423,
+              1.0
+            ],
+            "count": 2467,
+            "n": 2467,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9815207815089733,
+              0.9905854959972753
+            ],
+            "count": 2467,
+            "n": 2500,
+            "value": 0.9868
+          },
+          "top1": {
+            "ci95": [
+              0.9921379634365588,
+              0.9975413116910025
+            ],
+            "count": 2489,
+            "n": 2500,
+            "value": 0.9956
+          },
+          "top5": {
+            "ci95": [
+              0.9926522418385753,
+              0.9978258059081365
+            ],
+            "count": 2490,
+            "n": 2500,
+            "value": 0.996
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.07789438465303684,
+              0.1001685902410225
+            ],
+            "count": 221,
+            "n": 2500,
+            "value": 0.0884
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.25,
+          "offset_error_p95": 0.5546875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1846,
+            "CA:WEAK_MATCH": 433,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 221
+          },
+          "outcomes": {
+            "CA": 2279,
+            "CR": 620,
+            "FA": 0,
+            "M": 221,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9983172467777596,
+              1.0
+            ],
+            "count": 2279,
+            "n": 2279,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.8998314097589775,
+              0.9221056153469631
+            ],
+            "count": 2279,
+            "n": 2500,
+            "value": 0.9116
+          },
+          "top1": {
+            "ci95": [
+              0.9764565346030205,
+              0.9868632440925718
+            ],
+            "count": 2456,
+            "n": 2500,
+            "value": 0.9824
+          },
+          "top5": {
+            "ci95": [
+              0.9787463349227246,
+              0.9885673068686207
+            ],
+            "count": 2461,
+            "n": 2500,
+            "value": 0.9844
+          }
+        }
+      },
+      "skipped_queries": 0
+    },
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 1,
+        "fan_out": 5,
+        "freq_bits": 10,
+        "freq_quant_bins": 1,
+        "highpass_hz": null,
+        "hop_length": 512,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 25,
+        "n_fft": 2048,
+        "peak_floor_db": -50.0,
+        "peak_max_hz": 5000.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 21,
+        "peak_neighborhood_frames": 41,
+        "sample_rate": 11025,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "da3f8fede3211449",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "n_fft=2048",
+      "latency_ms": {
+        "hashing": {
+          "max": 0.6442500016419217,
+          "median": 0.08116700337268412,
+          "min": 0.04425000224728137,
+          "n": 9360,
+          "p95": 0.10729199857451022
+        },
+        "lookup": {
+          "max": 52.094541999395005,
+          "median": 1.9796670094365254,
+          "min": 0.04704200546257198,
+          "n": 9360,
+          "p95": 4.798082998604514
+        },
+        "peaks": {
+          "max": 8.964583990746178,
+          "median": 1.7017500067595392,
+          "min": 0.6695829943055287,
+          "n": 9360,
+          "p95": 1.9882500055246055
+        },
+        "preprocess": {
+          "max": 29.339833999983966,
+          "median": 1.9440000032773241,
+          "min": 0.8190000080503523,
+          "n": 9360,
+          "p95": 2.2846250067232177
+        },
+        "register": {
+          "max": 2684.60954198963,
+          "median": 756.9956669904059,
+          "min": 226.58400000364054,
+          "n": 500,
+          "p95": 1484.731542004738
+        },
+        "stft": {
+          "max": 45.62508300296031,
+          "median": 1.3174580089980736,
+          "min": 0.48970800708048046,
+          "n": 9360,
+          "p95": 1.6077079926617444
+        },
+        "total": {
+          "max": 127.5507920072414,
+          "median": 13.068749991361983,
+          "min": 2.3743749916320667,
+          "n": 9360,
+          "p95": 18.131582997739315
+        },
+        "voting": {
+          "max": 52.15225000574719,
+          "median": 5.904040997847915,
+          "min": 0.21954099065624177,
+          "n": 9360,
+          "p95": 7.608416999573819
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 9353695,
+        "n_pool_tracks": 500,
+        "n_songs": 500,
+        "posting_stats": {
+          "max_postings": 300,
+          "mean_postings": 1.9785765672121363,
+          "n_distinct_hashes": 4727487,
+          "n_rows": 9353695,
+          "p50_postings": 1,
+          "p99_postings": 11,
+          "share_hashes_multi_song": 0.360781954556406
+        },
+        "registration_failed": {}
+      },
+      "library_size": null,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 1,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [
+        [
+          "fingerprint",
+          "n_fft",
+          2048
+        ],
+        [
+          "fingerprint",
+          "hop_length",
+          512
+        ],
+        [
+          "fingerprint",
+          "freq_bits",
+          10
+        ]
+      ],
+      "queries_sha256": "eb009c9a4836b44e2d8cf641703230d5dc78b697c312b68cf61af392c2f77f30",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.000511932300512363
+            ],
+            "count": 0,
+            "n": 7500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.07098806465677376,
+              0.08304523484237987
+            ],
+            "count": 576,
+            "n": 7500,
+            "value": 0.0768
+          },
+          "n_known": 7500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.2421875,
+          "offset_error_p95": 0.662109375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 5217,
+            "CA:WEAK_MATCH": 1707,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 576
+          },
+          "outcomes": {
+            "CA": 6924,
+            "CR": 1860,
+            "FA": 0,
+            "M": 576,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9994455042247247,
+              1.0
+            ],
+            "count": 6924,
+            "n": 6924,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9169547651576201,
+              0.9290119353432261
+            ],
+            "count": 6924,
+            "n": 7500,
+            "value": 0.9232
+          },
+          "top1": {
+            "ci95": [
+              0.9858613798055911,
+              0.990705094874655
+            ],
+            "count": 7414,
+            "n": 7500,
+            "value": 0.9885333333333334
+          },
+          "top5": {
+            "ci95": [
+              0.9891187597307105,
+              0.9933113782800391
+            ],
+            "count": 7436,
+            "n": 7500,
+            "value": 0.9914666666666667
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.1342367121649439,
+              0.16204461036340037
+            ],
+            "count": 369,
+            "n": 2500,
+            "value": 0.1476
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.2373046875,
+          "offset_error_p95": 295.6503906249998,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1017,
+            "CA:WEAK_MATCH": 1114,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 369
+          },
+          "outcomes": {
+            "CA": 2131,
+            "CR": 620,
+            "FA": 0,
+            "M": 369,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9982005882428308,
+              1.0
+            ],
+            "count": 2131,
+            "n": 2131,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.8379553896365997,
+              0.8657632878350561
+            ],
+            "count": 2131,
+            "n": 2500,
+            "value": 0.8524
+          },
+          "top1": {
+            "ci95": [
+              0.9728266559835487,
+              0.984102941758839
+            ],
+            "count": 2448,
+            "n": 2500,
+            "value": 0.9792
+          },
+          "top5": {
+            "ci95": [
+              0.9801295408780624,
+              0.9895804187707345
+            ],
+            "count": 2464,
+            "n": 2500,
+            "value": 0.9856
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.00941450400272468,
+              0.018479218491026725
+            ],
+            "count": 33,
+            "n": 2500,
+            "value": 0.0132
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.2451171875,
+          "offset_error_p95": 0.55322265625,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2376,
+            "CA:WEAK_MATCH": 91,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 33
+          },
+          "outcomes": {
+            "CA": 2467,
+            "CR": 620,
+            "FA": 0,
+            "M": 33,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984452831617423,
+              1.0
+            ],
+            "count": 2467,
+            "n": 2467,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9815207815089733,
+              0.9905854959972753
+            ],
+            "count": 2467,
+            "n": 2500,
+            "value": 0.9868
+          },
+          "top1": {
+            "ci95": [
+              0.9926522418385753,
+              0.9978258059081365
+            ],
+            "count": 2490,
+            "n": 2500,
+            "value": 0.996
+          },
+          "top5": {
+            "ci95": [
+              0.9936979744672946,
+              0.9983776185177183
+            ],
+            "count": 2492,
+            "n": 2500,
+            "value": 0.9968
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.06027102990672481,
+              0.08024963188725752
+            ],
+            "count": 174,
+            "n": 2500,
+            "value": 0.0696
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.24365234375,
+          "offset_error_p95": 0.6000976562497726,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1824,
+            "CA:WEAK_MATCH": 502,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 174
+          },
+          "outcomes": {
+            "CA": 2326,
+            "CR": 620,
+            "FA": 0,
+            "M": 174,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9983511930366976,
+              1.0
+            ],
+            "count": 2326,
+            "n": 2326,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9197503681127425,
+              0.9397289700932752
+            ],
+            "count": 2326,
+            "n": 2500,
+            "value": 0.9304
+          },
+          "top1": {
+            "ci95": [
+              0.9857548969139761,
+              0.9935403341646275
+            ],
+            "count": 2476,
+            "n": 2500,
+            "value": 0.9904
+          },
+          "top5": {
+            "ci95": [
+              0.9876750907113474,
+              0.9948152308438586
+            ],
+            "count": 2480,
+            "n": 2500,
+            "value": 0.992
+          }
+        }
+      },
+      "skipped_queries": 0
+    },
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 1,
+        "fan_out": 5,
+        "freq_bits": 9,
+        "freq_quant_bins": 1,
+        "highpass_hz": null,
+        "hop_length": 512,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 25,
+        "n_fft": 1024,
+        "peak_floor_db": -50.0,
+        "peak_max_hz": 5000.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 21,
+        "peak_neighborhood_frames": 41,
+        "sample_rate": 11025,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "9d915632238778d2",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "hop_length=512",
+      "latency_ms": {
+        "hashing": {
+          "max": 1.4327499957289547,
+          "median": 0.06749999010935426,
+          "min": 0.04383300256449729,
+          "n": 9360,
+          "p95": 0.08845800766721368
+        },
+        "lookup": {
+          "max": 99.85104099905584,
+          "median": 1.1146670003654435,
+          "min": 0.011000010999850929,
+          "n": 9360,
+          "p95": 2.4897090042941272
+        },
+        "peaks": {
+          "max": 11.20341700152494,
+          "median": 0.9108340018428862,
+          "min": 0.3624160017352551,
+          "n": 9360,
+          "p95": 1.0508329869480804
+        },
+        "preprocess": {
+          "max": 56.656916000065394,
+          "median": 1.9865840004058555,
+          "min": 0.8141250000335276,
+          "n": 9360,
+          "p95": 2.293625002494082
+        },
+        "register": {
+          "max": 1664.6213339990936,
+          "median": 521.2844580091769,
+          "min": 166.3610840041656,
+          "n": 500,
+          "p95": 925.0597909995122
+        },
+        "stft": {
+          "max": 46.969458999228664,
+          "median": 0.6870409997645766,
+          "min": 0.2741249918472022,
+          "n": 9360,
+          "p95": 0.829625001642853
+        },
+        "total": {
+          "max": 168.79395900468808,
+          "median": 9.776416001841426,
+          "min": 1.7261670000152662,
+          "n": 9360,
+          "p95": 13.294417003635317
+        },
+        "voting": {
+          "max": 72.41137498931494,
+          "median": 4.942125000525266,
+          "min": 0.01808301021810621,
+          "n": 9360,
+          "p95": 6.837166991317645
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 5326773,
+        "n_pool_tracks": 500,
+        "n_songs": 500,
+        "posting_stats": {
+          "max_postings": 189,
+          "mean_postings": 2.1887630763313832,
+          "n_distinct_hashes": 2433691,
+          "n_rows": 5326773,
+          "p50_postings": 1,
+          "p99_postings": 12,
+          "share_hashes_multi_song": 0.41807772638350554
+        },
+        "registration_failed": {}
+      },
+      "library_size": null,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 1,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [
+        [
+          "fingerprint",
+          "hop_length",
+          512
+        ]
+      ],
+      "queries_sha256": "eb009c9a4836b44e2d8cf641703230d5dc78b697c312b68cf61af392c2f77f30",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.000511932300512363
+            ],
+            "count": 0,
+            "n": 7500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.3100657074206799,
+              0.3311847088130506
+            ],
+            "count": 2404,
+            "n": 7500,
+            "value": 0.32053333333333334
+          },
+          "n_known": 7500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.19091796875,
+          "offset_error_p95": 1063.22412109375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2567,
+            "CA:WEAK_MATCH": 2529,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 2404
+          },
+          "outcomes": {
+            "CA": 5096,
+            "CR": 1860,
+            "FA": 0,
+            "M": 2404,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9992467493643258,
+              1.0
+            ],
+            "count": 5096,
+            "n": 5096,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.6688152911869494,
+              0.68993429257932
+            ],
+            "count": 5096,
+            "n": 7500,
+            "value": 0.6794666666666667
+          },
+          "top1": {
+            "ci95": [
+              0.9616540297111777,
+              0.9698688493847446
+            ],
+            "count": 7245,
+            "n": 7500,
+            "value": 0.966
+          },
+          "top5": {
+            "ci95": [
+              0.973998389863716,
+              0.9807126124028346
+            ],
+            "count": 7332,
+            "n": 7500,
+            "value": 0.9776
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.5100042838344959,
+              0.5491048899826465
+            ],
+            "count": 1324,
+            "n": 2500,
+            "value": 0.5296
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.13818359375022737,
+          "offset_error_p95": 1281.21875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 329,
+            "CA:WEAK_MATCH": 847,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 1324
+          },
+          "outcomes": {
+            "CA": 1176,
+            "CR": 620,
+            "FA": 0,
+            "M": 1324,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9967440889689249,
+              1.0
+            ],
+            "count": 1176,
+            "n": 1176,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.45089511001735344,
+              0.489995716165504
+            ],
+            "count": 1176,
+            "n": 2500,
+            "value": 0.4704
+          },
+          "top1": {
+            "ci95": [
+              0.9218804992114312,
+              0.9415927020903393
+            ],
+            "count": 2331,
+            "n": 2500,
+            "value": 0.9324
+          },
+          "top5": {
+            "ci95": [
+              0.9502793627023158,
+              0.9659128314633926
+            ],
+            "count": 2397,
+            "n": 2500,
+            "value": 0.9588
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.13001643869765522,
+              0.1574783850200327
+            ],
+            "count": 358,
+            "n": 2500,
+            "value": 0.1432
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.21826171875,
+          "offset_error_p95": 1033.6533203125,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 1377,
+            "CA:WEAK_MATCH": 765,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 358
+          },
+          "outcomes": {
+            "CA": 2142,
+            "CR": 620,
+            "FA": 0,
+            "M": 358,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9982098123769099,
+              1.0
+            ],
+            "count": 2142,
+            "n": 2142,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.8425216149799672,
+              0.8699835613023448
+            ],
+            "count": 2142,
+            "n": 2500,
+            "value": 0.8568
+          },
+          "top1": {
+            "ci95": [
+              0.9852790986822787,
+              0.9932173597771745
+            ],
+            "count": 2475,
+            "n": 2500,
+            "value": 0.99
+          },
+          "top5": {
+            "ci95": [
+              0.9881599796426151,
+              0.9951291145317414
+            ],
+            "count": 2481,
+            "n": 2500,
+            "value": 0.9924
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.2713694043184917,
+              0.3068786527700052
+            ],
+            "count": 722,
+            "n": 2500,
+            "value": 0.2888
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.198486328125,
+          "offset_error_p95": 1033.73828125,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 861,
+            "CA:WEAK_MATCH": 917,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 722
+          },
+          "outcomes": {
+            "CA": 1778,
+            "CR": 620,
+            "FA": 0,
+            "M": 722,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.997844107397054,
+              1.0
+            ],
+            "count": 1778,
+            "n": 1778,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.6931213472299949,
+              0.7286305956815083
+            ],
+            "count": 1778,
+            "n": 2500,
+            "value": 0.7112
+          },
+          "top1": {
+            "ci95": [
+              0.9687831118094496,
+              0.9809575323605829
+            ],
+            "count": 2439,
+            "n": 2500,
+            "value": 0.9756
+          },
+          "top5": {
+            "ci95": [
+              0.9755454530400731,
+              0.986176780417218
+            ],
+            "count": 2454,
+            "n": 2500,
+            "value": 0.9816
+          }
+        }
+      },
+      "skipped_queries": 0
+    },
+    {
+      "fingerprint_config": {
+        "dt_bits": 7,
+        "dt_quant_frames": 1,
+        "fan_out": 5,
+        "freq_bits": 9,
+        "freq_quant_bins": 1,
+        "highpass_hz": null,
+        "hop_length": 128,
+        "log_epsilon": 1e-10,
+        "max_peaks_per_second": 25,
+        "n_fft": 1024,
+        "peak_floor_db": -50.0,
+        "peak_max_hz": 5000.0,
+        "peak_min_hz": 50.0,
+        "peak_neighborhood_bins": 21,
+        "peak_neighborhood_frames": 41,
+        "sample_rate": 11025,
+        "target_dt_max_frames": 127,
+        "target_dt_min_frames": 1,
+        "window": "hann"
+      },
+      "fingerprint_config_id": "e4e6fa09fd5bff7b",
+      "input_rejected": {
+        "clean-2s": 0,
+        "clean-5s": 0,
+        "white-10dB": 0
+      },
+      "label": "hop_length=128",
+      "latency_ms": {
+        "hashing": {
+          "max": 5.214542004978284,
+          "median": 0.09637500625103712,
+          "min": 0.04295801045373082,
+          "n": 9360,
+          "p95": 0.11633300164248794
+        },
+        "lookup": {
+          "max": 182.81608399411198,
+          "median": 6.450750006479211,
+          "min": 0.010374991688877344,
+          "n": 9360,
+          "p95": 16.829708009026945
+        },
+        "peaks": {
+          "max": 10.933208002825268,
+          "median": 3.268583008321002,
+          "min": 1.1624580074567348,
+          "n": 9360,
+          "p95": 3.5818329924950376
+        },
+        "preprocess": {
+          "max": 7.3675000021466985,
+          "median": 1.9626249995781109,
+          "min": 0.8219589944928885,
+          "n": 9360,
+          "p95": 2.1377920056693256
+        },
+        "register": {
+          "max": 5750.828541000374,
+          "median": 982.0339170109946,
+          "min": 299.68362499494106,
+          "n": 500,
+          "p95": 2278.860499995062
+        },
+        "stft": {
+          "max": 18.000124997342937,
+          "median": 2.450040992698632,
+          "min": 0.8827499987091869,
+          "n": 9360,
+          "p95": 2.8089580009691417
+        },
+        "total": {
+          "max": 193.09845799580216,
+          "median": 21.837125008460134,
+          "min": 3.1036250002216548,
+          "n": 9360,
+          "p95": 33.390583004802465
+        },
+        "voting": {
+          "max": 21.345207991544157,
+          "median": 7.530165996286087,
+          "min": 0.017291997210122645,
+          "n": 9360,
+          "p95": 8.522542004357092
+        }
+      },
+      "library": {
+        "n_filler": 0,
+        "n_fingerprints": 13056357,
+        "n_pool_tracks": 500,
+        "n_songs": 500,
+        "posting_stats": {
+          "max_postings": 693,
+          "mean_postings": 3.205593578381691,
+          "n_distinct_hashes": 4072992,
+          "n_rows": 13056357,
+          "p50_postings": 2,
+          "p99_postings": 25,
+          "share_hashes_multi_song": 0.5011193245653318
+        },
+        "registration_failed": {}
+      },
+      "library_size": null,
+      "matching_config": {
+        "min_ratio": 2.0,
+        "min_votes": 20,
+        "offset_tolerance_frames": 1,
+        "strong_votes": 50,
+        "top_k": 5
+      },
+      "overrides": [
+        [
+          "fingerprint",
+          "hop_length",
+          128
+        ]
+      ],
+      "queries_sha256": "eb009c9a4836b44e2d8cf641703230d5dc78b697c312b68cf61af392c2f77f30",
+      "results": {
+        "all": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0020610437666327727
+            ],
+            "count": 0,
+            "n": 1860,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.000511932300512363
+            ],
+            "count": 0,
+            "n": 7500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.015106157610446862,
+              0.02112081497586052
+            ],
+            "count": 134,
+            "n": 7500,
+            "value": 0.017866666666666666
+          },
+          "n_known": 7500,
+          "n_unknown": 1860,
+          "offset_error_median": 0.253906250001819,
+          "offset_error_p95": 0.529296875,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 7048,
+            "CA:WEAK_MATCH": 318,
+            "CR:NO_MATCH": 1860,
+            "M:NO_MATCH": 134
+          },
+          "outcomes": {
+            "CA": 7366,
+            "CR": 1860,
+            "FA": 0,
+            "M": 134,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9994787596392463,
+              1.0
+            ],
+            "count": 7366,
+            "n": 7366,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9788791850241394,
+              0.984893842389553
+            ],
+            "count": 7366,
+            "n": 7500,
+            "value": 0.9821333333333333
+          },
+          "top1": {
+            "ci95": [
+              0.9936720556799143,
+              0.9967539868724313
+            ],
+            "count": 7466,
+            "n": 7500,
+            "value": 0.9954666666666667
+          },
+          "top5": {
+            "ci95": [
+              0.9946095355977056,
+              0.9974156878629591
+            ],
+            "count": 7472,
+            "n": 7500,
+            "value": 0.9962666666666666
+          }
+        },
+        "clean-2s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.015550015718771692,
+              0.026721613919690048
+            ],
+            "count": 51,
+            "n": 2500,
+            "value": 0.0204
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.259765625,
+          "offset_error_p95": 0.564453125,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2324,
+            "CA:WEAK_MATCH": 125,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 51
+          },
+          "outcomes": {
+            "CA": 2449,
+            "CR": 620,
+            "FA": 0,
+            "M": 51,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984338739844437,
+              1.0
+            ],
+            "count": 2449,
+            "n": 2449,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.97327838608031,
+              0.9844499842812283
+            ],
+            "count": 2449,
+            "n": 2500,
+            "value": 0.9796
+          },
+          "top1": {
+            "ci95": [
+              0.990621725784611,
+              0.9966612314854983
+            ],
+            "count": 2486,
+            "n": 2500,
+            "value": 0.9944
+          },
+          "top5": {
+            "ci95": [
+              0.9921379634365588,
+              0.9975413116910025
+            ],
+            "count": 2489,
+            "n": 2500,
+            "value": 0.9956
+          }
+        },
+        "clean-5s": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.003943309062808098,
+              0.010371278905383547
+            ],
+            "count": 16,
+            "n": 2500,
+            "value": 0.0064
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.251953125,
+          "offset_error_p95": 0.505859375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2466,
+            "CA:WEAK_MATCH": 18,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 16
+          },
+          "outcomes": {
+            "CA": 2484,
+            "CR": 620,
+            "FA": 0,
+            "M": 16,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984559069039248,
+              1.0
+            ],
+            "count": 2484,
+            "n": 2484,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9896287210946165,
+              0.996056690937192
+            ],
+            "count": 2484,
+            "n": 2500,
+            "value": 0.9936
+          },
+          "top1": {
+            "ci95": [
+              0.994773529575575,
+              0.9988996086477393
+            ],
+            "count": 2494,
+            "n": 2500,
+            "value": 0.9976
+          },
+          "top5": {
+            "ci95": [
+              0.9953264844636993,
+              0.9991454263787652
+            ],
+            "count": 2495,
+            "n": 2500,
+            "value": 0.998
+          }
+        },
+        "white-10dB": {
+          "false_accept_rate": {
+            "ci95": [
+              0.0,
+              0.0061577485214849206
+            ],
+            "count": 0,
+            "n": 620,
+            "value": 0.0
+          },
+          "misidentification_rate": {
+            "ci95": [
+              0.0,
+              0.001534226061782461
+            ],
+            "count": 0,
+            "n": 2500,
+            "value": 0.0
+          },
+          "miss_rate": {
+            "ci95": [
+              0.02115870547037215,
+              0.03389328607449877
+            ],
+            "count": 67,
+            "n": 2500,
+            "value": 0.0268
+          },
+          "n_known": 2500,
+          "n_unknown": 620,
+          "offset_error_median": 0.25390625,
+          "offset_error_p95": 0.52734375,
+          "outcome_by_status": {
+            "CA:STRONG_MATCH": 2258,
+            "CA:WEAK_MATCH": 175,
+            "CR:NO_MATCH": 620,
+            "M:NO_MATCH": 67
+          },
+          "outcomes": {
+            "CA": 2433,
+            "CR": 620,
+            "FA": 0,
+            "M": 67,
+            "WA": 0
+          },
+          "precision": {
+            "ci95": [
+              0.9984235909944863,
+              1.0
+            ],
+            "count": 2433,
+            "n": 2433,
+            "value": 1.0
+          },
+          "recall": {
+            "ci95": [
+              0.9661067139255012,
+              0.9788412945296278
+            ],
+            "count": 2433,
+            "n": 2500,
+            "value": 0.9732
+          },
+          "top1": {
+            "ci95": [
+              0.990621725784611,
+              0.9966612314854983
+            ],
+            "count": 2486,
+            "n": 2500,
+            "value": 0.9944
+          },
+          "top5": {
+            "ci95": [
+              0.9916284627335606,
+              0.9972520397748499
+            ],
+            "count": 2488,
+            "n": 2500,
+            "value": 0.9952
+          }
+        }
+      },
+      "skipped_queries": 0
+    }
+  ]
+}

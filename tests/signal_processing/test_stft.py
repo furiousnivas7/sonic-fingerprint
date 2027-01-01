@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 from scipy.signal import get_window, stft
 
 from sonic_fingerprint.config import FingerprintConfig
@@ -17,7 +18,7 @@ from sonic_fingerprint.signal_processing.stft import (
     magnitude_to_db,
 )
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 N, H, FS = FP.n_fft, FP.hop_length, FP.sample_rate  # 1024, 256, 11 025 Hz
 N_BINS = N // 2 + 1
 GAIN_CHECK_DEPTH_DB = -60.0  # cells this far below the maximum, or nearer, are compared

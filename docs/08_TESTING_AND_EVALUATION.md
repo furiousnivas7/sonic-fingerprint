@@ -39,6 +39,7 @@
 - Shared fixtures in `tests/conftest.py`: `tone(freq, dur, sr, amp)`, `write_wav(tmp_path, …)`, `synthetic_song(seed, dur)`, `tiny_library(tmp_path)` (10 songs, in-memory repository), `engine_config` (defaults).
 - `tests/` mirrors `src/` (`tests/audio/test_loader.py`, …).
 - Default fast command: `pytest -m "not slow and not realdata and not ffmpeg"` must finish in **< 60 s** on the reference MacBook (provisional).
+- `realdata` tests (`tests/evaluation/test_realdata.py`, Phase 10b) check the committed manifest: licences, the recorded split, one track per artist, and every file's SHA-256. The audio checks need `SONIC_FP_DATA_DIR` set to the dataset folder; without it, or without the manifest, they skip with a reason.
 - Coverage: `pytest --cov=sonic_fingerprint`; thresholds in NFR-07 (≥ 90 % on `signal_processing`, `fingerprint`, `matching`, `database`; ≥ 80 % overall). Coverage is a floor, not a goal; untested branches in error handling are the first to look at.
 - Tests that need unavailable optional capabilities **skip with a reason** (`pytest.skip`/`skipif`); they never silently pass.
 

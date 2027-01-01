@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
+from candidate_config import CANDIDATE_OFFSET_TOLERANCE_FRAMES
 
 from sonic_fingerprint.config import EngineConfig, MatchingConfig
 from sonic_fingerprint.database.repository import LinearScanIndex
@@ -39,6 +40,9 @@ from sonic_fingerprint.models import MatchStatus
 RATE = 22050
 SECONDS = 20.0
 N_TRACKS = 10
+CANDIDATE_BASE = EngineConfig(
+    matching=MatchingConfig(offset_tolerance_frames=CANDIDATE_OFFSET_TOLERANCE_FRAMES)
+)
 
 
 @pytest.fixture(autouse=True)
@@ -504,11 +508,11 @@ def test_threshold_grid_applies_min_ratio() -> None:
 def test_variants_run_with_their_own_configuration(dataset_dir: Path) -> None:
     tracks = load_manifest(dataset_dir / "tracks.csv")
     result = scenarios.run_scenario(
-        scenarios.SCENARIOS["EXP-06"], tracks, dataset_dir, "dev", EngineConfig(),
+        scenarios.SCENARIOS["EXP-06"], tracks, dataset_dir, "dev", CANDIDATE_BASE,
         per_length=1, max_unknown=1,
     )  # fmt: skip
     tolerances = [v["matching_config"]["offset_tolerance_frames"] for v in result["variants"]]
-    assert tolerances == [1, 0, 2]
+    assert tolerances == [CANDIDATE_OFFSET_TOLERANCE_FRAMES, 0, 2]
     fan_outs = scenarios.run_scenario(
         scenarios.Scenario("T", "fan-out", (scenarios._clean(2.0),),
                            variants=scenarios._variants(("fingerprint", "fan_out", 3))),

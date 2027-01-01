@@ -14,6 +14,7 @@ from collections.abc import Iterable
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
 from sonic_fingerprint.config import MAX_HASH_BITS, FingerprintConfig
 from sonic_fingerprint.errors import ConfigurationError, FingerprintError
@@ -28,7 +29,7 @@ from sonic_fingerprint.models import PeakSet, PreparedAudio
 from sonic_fingerprint.signal_processing.peaks import detect_peaks
 from sonic_fingerprint.signal_processing.stft import compute_spectrogram
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 F_MAX = 2**FP.freq_bits - 1  # 511
 D_MAX = 2**FP.dt_bits - 1  # 127
 QUANTISED = dataclasses.replace(FP, freq_quant_bins=4, dt_quant_frames=3)
@@ -164,9 +165,9 @@ def test_t_fp_05_config_rejects_layouts_that_do_not_fit() -> None:
         ({"dt_bits": 6}, "dt_bits"),  # dt_max 127 does not fit 6 bits
     ):
         with pytest.raises(ConfigurationError, match=field):
-            FingerprintConfig(**changes)  # type: ignore[arg-type]
+            dataclasses.replace(FP, **changes)  # type: ignore[arg-type]
     # Quantisation can make a narrower field fit: 464 // 2 = 232 < 2**8.
-    assert FingerprintConfig(freq_bits=8, freq_quant_bins=2).freq_bits == 8
+    assert dataclasses.replace(FP, freq_bits=8, freq_quant_bins=2).freq_bits == 8
 
 
 def test_t_fp_06_quantisation_floors_each_field() -> None:

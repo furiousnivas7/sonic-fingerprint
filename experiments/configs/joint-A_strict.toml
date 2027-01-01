@@ -1,0 +1,15 @@
+# Joint set A (Phase 10b): the best value of every one-at-a-time experiment, read strictly.
+# Frozen as the defaults (ADR-005), so on the current defaults this file changes nothing.
+# config_id 7d743e440aca77dc; result experiments/results/EXP-07_dev_20270101T191700Z_fbf5e77.json.
+[fingerprint]
+sample_rate = 8000
+peak_max_hz = 3600.0
+hop_length = 128
+peak_neighborhood_bins = 11
+peak_neighborhood_frames = 21
+peak_floor_db = -60.0
+max_peaks_per_second = 15
+dt_quant_frames = 2
+highpass_hz = 100.0
+[matching]
+offset_tolerance_frames = 2

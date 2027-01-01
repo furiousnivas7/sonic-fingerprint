@@ -161,23 +161,23 @@ class FingerprintConfig:
         dt_bits: Bits for the time-difference field of a hash (P-18).
     """
 
-    sample_rate: int = 11025
-    highpass_hz: float | None = None
+    sample_rate: int = 8000
+    highpass_hz: float | None = 100.0
     n_fft: int = 1024
-    hop_length: int = 256
+    hop_length: int = 128
     window: str = "hann"
     log_epsilon: float = 1e-10
-    peak_neighborhood_bins: int = 21
-    peak_neighborhood_frames: int = 41
-    peak_floor_db: float = -50.0
+    peak_neighborhood_bins: int = 11
+    peak_neighborhood_frames: int = 21
+    peak_floor_db: float = -60.0
     peak_min_hz: float = 50.0
-    peak_max_hz: float = 5000.0
-    max_peaks_per_second: int = 25
+    peak_max_hz: float = 3600.0
+    max_peaks_per_second: int = 15
     fan_out: int = 5
     target_dt_min_frames: int = 1
     target_dt_max_frames: int = 127
     freq_quant_bins: int = 1
-    dt_quant_frames: int = 1
+    dt_quant_frames: int = 2
     freq_bits: int = 9
     dt_bits: int = 7
 
@@ -293,7 +293,7 @@ class MatchingConfig:
         top_k: Number of ranked candidates reported (P-24).
     """
 
-    offset_tolerance_frames: int = 1
+    offset_tolerance_frames: int = 2
     min_votes: int = 20
     strong_votes: int = 50
     min_ratio: float = 2.0
@@ -375,6 +375,10 @@ _SECTIONS: dict[str, type] = {
 
 _T = TypeVar("_T")
 
+TOML_HIGHPASS_OFF = 0
+"""TOML has no null, so ``highpass_hz = 0`` in a configuration file means ``None`` (no
+high-pass filter; docs/03 section 7.3). Any other value is validated as a cut-off."""
+
 
 def _merge(target: dict[str, dict[str, Any]], source: Mapping[str, Any], origin: str) -> None:
     """Merge ``{section: {key: value}}`` from ``source`` into ``target``, rejecting unknowns.
@@ -418,7 +422,8 @@ def load_config(
 
     Args:
         path: Optional TOML file with sections ``[audio]``, ``[fingerprint]``, ``[matching]``
-            and ``[library]``.
+            and ``[library]``. In the file, ``highpass_hz = 0`` disables the high-pass
+            filter (:data:`TOML_HIGHPASS_OFF`).
         env: Environment mapping to read; ``os.environ`` when ``None``. Only
             ``SONIC_FP_DB`` (``library.db_path``) is read here.
         overrides: Explicit values as ``{section: {key: value}}``, for example from CLI flags.
@@ -442,6 +447,9 @@ def load_config(
         except tomllib.TOMLDecodeError as exc:
             raise ConfigurationError(f"{toml_path.name} is not valid TOML: {exc}.") from exc
         _merge(raw, parsed, toml_path.name)
+        highpass = raw["fingerprint"].get("highpass_hz")
+        if type(highpass) in (int, float) and highpass == TOML_HIGHPASS_OFF:
+            raw["fingerprint"]["highpass_hz"] = None
 
     environment = os.environ if env is None else env
     db_path = environment.get(ENV_DB_PATH)

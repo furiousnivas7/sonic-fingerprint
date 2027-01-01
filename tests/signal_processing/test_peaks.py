@@ -13,6 +13,7 @@ import logging
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
 from sonic_fingerprint.audio.preprocessing import preprocess_audio
 from sonic_fingerprint.config import AudioConfig, FingerprintConfig
@@ -22,7 +23,7 @@ from sonic_fingerprint.models import PeakSet, PreparedAudio, Spectrogram
 from sonic_fingerprint.signal_processing.peaks import detect_peaks
 from sonic_fingerprint.signal_processing.stft import compute_spectrogram
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 N, H, FS = FP.n_fft, FP.hop_length, FP.sample_rate  # 1024, 256, 11 025 Hz
 N_BINS = N // 2 + 1
 HALF_P, HALF_Q = FP.peak_neighborhood_bins // 2, FP.peak_neighborhood_frames // 2  # 10, 20

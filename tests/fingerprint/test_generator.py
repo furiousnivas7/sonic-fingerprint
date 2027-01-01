@@ -12,14 +12,15 @@ import logging
 import numpy as np
 import numpy.typing as npt
 import pytest
+from candidate_config import CANDIDATE_FINGERPRINT
 
-from sonic_fingerprint.config import AudioConfig, FingerprintConfig
+from sonic_fingerprint.config import AudioConfig
 from sonic_fingerprint.errors import SignalTooShortError, SilentAudioError
 from sonic_fingerprint.evaluation.synthetic import make_song
 from sonic_fingerprint.fingerprint.generator import FingerprintGenerator
 from sonic_fingerprint.models import Fingerprint
 
-FP = FingerprintConfig()
+FP = CANDIDATE_FINGERPRINT  # worked-example values (tests/candidate_config.py)
 AC = AudioConfig()
 FS, H = FP.sample_rate, FP.hop_length
 GENERATOR = FingerprintGenerator(FP, AC)
